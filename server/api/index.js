@@ -259,6 +259,7 @@ const NO_DB = new Set(['curriculum', 'config', 'bank']); // these still answer w
 async function handle(body, ctx = {}) {
   const op = body && body.op;
   if (!op || !Object.prototype.hasOwnProperty.call(OPS, op)) throw err('bad_op', 400);
+  if (/^a[A-Z]/.test(op)) admin(body); // check the admin key before touching the database
   if (!NO_DB.has(op)) await init();
   return OPS[op](body, ctx);
 }
@@ -278,7 +279,10 @@ module.exports = async (req, res) => {
     res.status(200).json({ ok: true, ...out });
   } catch (e) {
     if (!e.code || typeof e.code !== 'string' || e.code.length > 40) console.error(e);
-    res.status(e.status || 500).json({ ok: false, error: e.status ? e.code : 'server' });
+    const out = { ok: false, error: e.status ? e.code : 'server' };
+    // the admin app sees the real reason of an unexpected failure (never shown to students)
+    try { if (!e.status && body && body.adminKey && process.env.ADMIN_KEY && sameKey(body.adminKey, process.env.ADMIN_KEY)) out.detail = String(e.message || e).slice(0, 300); } catch (x) { }
+    res.status(e.status || 500).json(out);
   }
 };
 module.exports.handle = handle;
