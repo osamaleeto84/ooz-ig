@@ -1,0 +1,14 @@
+{
+  "name": "ooz-ig",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ooz IG — question banks for Cambridge and Edexcel learners (API + web app + admin)",
+  "scripts": {
+    "test": "node tests/api.test.cjs",
+    "test:ui": "node tests/ui.test.cjs && node tests/admin.test.cjs",
+    "dev": "node tests/dev-server.cjs 8787"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "@neondatabase/serverless": "^0.10.4" },
+  "devDependencies": { "@electric-sql/pglite": "^0.6.1" }
+}
