@@ -10,7 +10,7 @@ let API = LSg('api', null) || window.IG_API;
 let KEY = LSg('key', null) || sessionStorage.getItem('igadm.key') || null;
 let tab = 'dash', data = {}, settings = null, stats = null;
 const fmt = d => d ? new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
-const stageTxt = (b, s) => (CUR.BOARDS[b] ? CUR.BOARDS[b].short : b) + ' · ' + (b === 'edx' ? 'Year ' : 'Stage ') + s;
+const stageTxt = (b, s) => (CUR.BOARDS[b] ? CUR.BOARDS[b].short : b) + ' · ' + (CUR.stageName ? CUR.stageName(b, s, 'en') : 'Stage ' + s);
 const ERR = { bad_admin_key: 'مفتاح الإدارة غير صحيح', admin_not_configured: 'لم يُضبط ADMIN_KEY على الخادم', net: 'لا يوجد اتصال بالإنترنت', not_found: 'غير موجود (ربما تمت معالجته)', bad_request: 'بيانات غير صحيحة' };
 let tt = 0; const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); };
 async function api(op, body = {}) {
@@ -49,7 +49,7 @@ function showCred(c, contact) {
   });
 }
 const stageOptions = (b, s) => `<select class="inp" data-f="board">${Object.entries(CUR.BOARDS).map(([id, x]) => `<option value="${id}" ${id === b ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select>`
-  + `<select class="inp" data-f="stage" style="margin-top:8px">${CUR.STAGES.map(n => `<option value="${n}" ${n === Number(s) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  + `<select class="inp" data-f="stage" style="margin-top:8px">${CUR.STAGES.map(n => `<option value="${n}" ${n === Number(s) ? 'selected' : ''}>${n === 10 ? 'IGCSE' : n}</option>`).join('')}</select>`;
 
 // ---------- screens ----------
 function loginView() {
