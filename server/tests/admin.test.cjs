@@ -1,0 +1,33 @@
+// Admin app walk-through.
+const { chromium } = require('playwright');
+const assert = require('assert'); const path = require('path'); const fs = require('fs');
+const main = require('./dev-server.cjs');
+const SH = path.join(__dirname, 'shots'); fs.mkdirSync(SH, { recursive: true });
+(async () => {
+  const { srv } = await main(8792);
+  const post = o => fetch('http://localhost:8792/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then(r => r.json());
+  await post({ op: 'requestAccount', name: 'Layla Ahmed', contact: '+201001234567', country: 'Egypt', board: 'cam', stage: 5 });
+  await post({ op: 'requestAccount', name: 'Omar Hassan', contact: '+971501234567', country: 'UAE', board: 'edx', stage: 8 });
+  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1000, height: 800 } });
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  pg.on('dialog', d => d.accept());
+  const shot = n => pg.screenshot({ path: path.join(SH, 'admin-' + n + '.png') });
+  await pg.goto('http://localhost:8792/admin/index.html'); await pg.waitForTimeout(400); await shot('1-login');
+  await pg.fill('#k', 'wrong-key-123456789'); await pg.click('#go'); await pg.waitForTimeout(600);
+  assert(await pg.$('#k'), 'wrong key goes back to the login');
+  await pg.fill('#k', process.env.ADMIN_KEY); await pg.click('#go'); await pg.waitForTimeout(800); await shot('2-dash');
+  await pg.click('[data-tab=requests]'); await pg.waitForTimeout(600); await shot('3-requests');
+  await pg.click('[data-act=approve]'); await pg.waitForTimeout(300); await pg.click('#ok'); await pg.waitForTimeout(600); await shot('4-cred');
+  const cred = await pg.$$eval('.cred', e => e.map(x => x.textContent));
+  assert(/^ig\d{5}$/.test(cred[0]) && cred[1].length === 8);
+  await pg.click('[data-close]'); await pg.waitForTimeout(300);
+  await pg.click('[data-act=reject]'); await pg.fill('#nt', 'Payment not received'); await pg.click('#ok'); await pg.waitForTimeout(600);
+  await pg.click('[data-tab=users]'); await pg.waitForTimeout(700); await shot('5-users');
+  await pg.click('[data-act=renew]'); await pg.waitForTimeout(600);
+  await pg.click('[data-tab=settings]'); await pg.waitForTimeout(600);
+  await pg.fill('#s-wa', '+20 155 348 3027'); await pg.fill('#s-par', '60 دولاراً في السنة'); await pg.fill('#s-pen', '$60 per year'); await pg.click('#ssave'); await pg.waitForTimeout(600); await shot('6-settings');
+  const cfg = await post({ op: 'config' }); assert.strictEqual(cfg.whatsapp, '201553483027'); assert.strictEqual(cfg.price.en, '$60 per year');
+  const L = await post({ op: 'login', username: cred[0], password: cred[1] }); assert(L.ok && L.user.daysLeft > 700, 'renewed');
+  assert.deepStrictEqual(errs.filter(e => !/401/.test(e)), []);
+  await b.close(); srv.close(); console.log('admin test passed');
+})().catch(e => { console.error(e); process.exit(1); });
