@@ -1,6 +1,6 @@
 {
   "name": "ooz-ig",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Ooz IG — question banks for Cambridge and Edexcel learners (API + web app + admin)",
   "scripts": {
