@@ -169,7 +169,7 @@ html[dir=rtl] .li>svg{transform:scaleX(-1)}
  box-shadow:0 30px 50px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.1);transform:rotateX(5deg);animation:up .6s cubic-bezier(.2,.8,.2,1) both}
 .qcard .qh{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase}
 html[lang=ar] .qcard .qh{letter-spacing:0;font-size:12px}
-.qcard .qq{margin:12px 0 0;font:600 20px/1.45 Fraunces,serif;white-space:pre-line}
+.qcard .qq{margin:12px 0 0;font:600 20px/1.45 Fraunces,serif;white-space:pre-wrap}
 .ans{padding:16px 20px 0;display:flex;flex-direction:column;gap:10px;direction:ltr}
 .ans.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .op{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 14px;border-radius:20px;text-align:left;direction:ltr;font-weight:700;font-size:16px;line-height:1.35;
