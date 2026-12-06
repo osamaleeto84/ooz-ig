@@ -53,12 +53,14 @@ def papers(subject, stage, qs):
     r = random.Random(stage * 31 + len(subject))
     units = {}
     for q in qs: units.setdefault(q['unit'], []).append(q)
-    if stage == 6: n_sets, size, mins, label = 4, 36, 45, 'Checkpoint-style'
-    elif stage >= 3: n_sets, size, mins, label = 3, 30, 45, 'Progression Test-style'
+    CHECKPOINT = {'maths', 'english', 'science', 'esl'}
+    if stage == 6 and subject in CHECKPOINT: n_sets, size, mins, label = 4, 36, 45, 'Checkpoint-style'
+    elif stage == 6: n_sets, size, mins, label = 3, 30, 40, 'End-of-Primary Practice'
+    elif stage >= 3: n_sets, size, mins, label = 3, 30, 45, ('Progression Test-style' if subject in CHECKPOINT else 'Practice')
     else: n_sets, size, mins, label = 3, 20, 30, 'Practice Test'
     used = set(); out = []
     papers_per_set = 2 if stage >= 3 else 1
-    names = {'maths': ['Paper 1 (non-calculator)', 'Paper 2 (calculator allowed)'], 'english': ['Paper 1 (non-fiction)', 'Paper 2 (fiction)'], 'science': ['Paper 1', 'Paper 2']}[subject]
+    names = {'maths': ['Paper 1 (non-calculator)', 'Paper 2 (calculator allowed)'], 'english': ['Paper 1 (non-fiction)', 'Paper 2 (fiction)'], 'esl': ['Paper 1 (Reading & Use of English)', 'Paper 2 (Writing & Vocabulary)']}.get(subject, ['Paper 1', 'Paper 2'])
     cp = list(CP.get(subject, [])) if stage == 6 else []
     for s in range(n_sets):
         for p in range(papers_per_set):
