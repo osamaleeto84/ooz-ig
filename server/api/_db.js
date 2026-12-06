@@ -5,7 +5,8 @@ async function q(text, params = []) {
   if (!impl) {
     const { neon } = require('@neondatabase/serverless');
     const sql = neon(process.env.DATABASE_URL);
-    impl = async (t, p) => sql.query(t, p);
+    // driver 0.10 takes (text, params) directly; 1.x moved that to sql.query
+    impl = async (t, p) => (typeof sql.query === 'function' ? sql.query(t, p) : sql(t, p));
   }
   const r = await impl(text, params);
   return Array.isArray(r) ? r : (r.rows || []);

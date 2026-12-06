@@ -20,6 +20,7 @@ function hashPass(p, salt) { return crypto.scryptSync(String(p), salt, 32).toStr
 function newPassword() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const b of crypto.randomBytes(8)) s += A[b % A.length]; return s; }
 function sameKey(a, b) { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return crypto.timingSafeEqual(x, y); }
 async function settings() {
+  await init();
   const r = await q('select k, v from settings');
   const s = JSON.parse(JSON.stringify(DEFAULTS));
   for (const row of r) s[row.k] = row.v;
@@ -48,6 +49,7 @@ function readIndex() {
 async function session(b, need = true) {
   const t = b && b.token;
   if (!t) { if (need) throw err('no_session', 401); return null; }
+  await init();
   const r = await q('select * from users where token_hash=$1', [sha(t)]);
   if (!r.length) { if (need) throw err('session_replaced', 401); return null; }
   const u = r[0];
@@ -83,7 +85,8 @@ async function createUser(o) {
 const OPS = {
   // public
   async config() {
-    const s = await settings();
+    let s = DEFAULTS;
+    try { s = await settings(); } catch (e) { console.error('settings', e.message); }
     return { whatsapp: s.whatsapp, price: s.price, payInfo: s.payInfo, freeUnits: s.freeUnits, minVersion: s.minVersion, latest: s.latest, downloads: s.downloads };
   },
   async curriculum() {
@@ -95,10 +98,12 @@ const OPS = {
     if (!C.okStage(stage) || !C.okSubject(board, subject)) throw err('bad_request', 400);
     const bank = readBank(stage, subject);
     if (!bank) return { ready: false };
-    const u = await session(b, false);
+    let u = null;
+    if (b.token) u = await session(b, false);
     const full = !!(u && u.stage === stage && new Date(u.expires_at) >= now() && C.okSubject(u.board, subject));
     if (full) return { ready: true, full: true, bank };
-    const s = await settings();
+    let s = DEFAULTS;
+    try { s = await settings(); } catch (e) { console.error('settings', e.message); }
     const free = new Set(bank.units.slice(0, Math.max(0, Number(s.freeUnits) || 0)).map(x => x.id));
     return { ready: true, full: false, bank: { ...bank, questions: bank.questions.filter(x => free.has(x.unit)), exams: [] },
       locked: { units: bank.units.filter(x => !free.has(x.id)).map(x => x.id), questions: bank.questions.length, exams: (bank.exams || []).length } };
@@ -250,10 +255,11 @@ const OPS = {
   }
 };
 
+const NO_DB = new Set(['curriculum', 'config', 'bank']); // these still answer when the database is unreachable
 async function handle(body, ctx = {}) {
-  await init();
   const op = body && body.op;
   if (!op || !Object.prototype.hasOwnProperty.call(OPS, op)) throw err('bad_op', 400);
+  if (!NO_DB.has(op)) await init();
   return OPS[op](body, ctx);
 }
 
