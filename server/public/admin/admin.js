@@ -1,0 +1,183 @@
+/* Ooz IG admin: account requests, students, reports and settings. The admin key stays on this device only. */
+(function () {
+'use strict';
+const CUR = window.IG_CURRICULUM, API = window.IG_API, N = window.N || { openUrl: u => window.open(u, '_blank'), copy: x => navigator.clipboard.writeText(x) };
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const LSg = (k, d) => { try { const v = localStorage.getItem('igadm.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const LSs = (k, v) => { try { if (v == null) localStorage.removeItem('igadm.' + k); else localStorage.setItem('igadm.' + k, JSON.stringify(v)); } catch (e) { } };
+let KEY = LSg('key', null) || sessionStorage.getItem('igadm.key') || null;
+let tab = 'dash', data = {}, settings = null, stats = null;
+const fmt = d => d ? new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+const stageTxt = (b, s) => (CUR.BOARDS[b] ? CUR.BOARDS[b].short : b) + ' · ' + (b === 'edx' ? 'Year ' : 'Stage ') + s;
+const ERR = { bad_admin_key: 'مفتاح الإدارة غير صحيح', admin_not_configured: 'لم يُضبط ADMIN_KEY على الخادم', net: 'لا يوجد اتصال بالإنترنت', not_found: 'غير موجود (ربما تمت معالجته)', bad_request: 'بيانات غير صحيحة' };
+let tt = 0; const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); };
+async function api(op, body = {}) {
+  let r; try { r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, adminKey: KEY, ...body }) }); }
+  catch (e) { throw Object.assign(new Error('net'), { code: 'net' }); }
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) { const e = Object.assign(new Error(j.error), { code: j.error }); if (e.code === 'bad_admin_key') { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); } throw e; }
+  return j;
+}
+const fail = e => toast(ERR[e.code] || 'حدث خطأ: ' + (e.code || ''));
+function wa(phone, text) { const p = String(phone || '').replace(/[^\d]/g, ''); if (!p) { toast('لا يوجد رقم واتساب'); return; } N.openUrl('https://wa.me/' + p + '?text=' + encodeURIComponent(text)); }
+function credMsg(c) {
+  return `مرحباً ${c.name}،\nتم تفعيل حسابك في Ooz IG 🎉\n\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}\n\nستُطلب منك كلمة مرور جديدة بعد أول دخول.\n\nHello ${c.name}, your Ooz IG account is active.\nUsername: ${c.username}\nPassword: ${c.password}\nYou will be asked to choose a new password after signing in.`;
+}
+function modal(html, onMount) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.innerHTML = `<div class="modal">${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) bg.remove(); });
+  document.body.appendChild(bg); if (onMount) onMount(bg); return bg;
+}
+function showCred(c, contact) {
+  modal(`<h3>بيانات الدخول</h3><p class="meta">${esc(c.name)} — أرسلها للطالب الآن، فكلمة المرور لا تظهر مرة أخرى.</p>
+    <label>اسم المستخدم</label><div class="cred">${esc(c.username)}</div><label>كلمة المرور</label><div class="cred">${esc(c.password)}</div>
+    <div class="acts"><button class="btn w" id="cw">إرسال على واتساب</button><button class="btn g" id="cc">نسخ الرسالة</button><button class="btn g" data-close>إغلاق</button></div>`, bg => {
+    bg.querySelector('#cw').onclick = () => wa(contact, credMsg(c));
+    bg.querySelector('#cc').onclick = () => Promise.resolve(N.copy(credMsg(c))).then(() => toast('تم النسخ'));
+  });
+}
+const stageOptions = (b, s) => `<select class="inp" data-f="board">${Object.entries(CUR.BOARDS).map(([id, x]) => `<option value="${id}" ${id === b ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select>`
+  + `<select class="inp" data-f="stage" style="margin-top:8px">${CUR.STAGES.map(n => `<option value="${n}" ${n === Number(s) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+
+// ---------- screens ----------
+function loginView() {
+  return `<div class="login"><img src="../img/icon-512.png" alt=""><h1 style="margin:16px 0 4px">Ooz IG — الإدارة</h1><p class="meta">أدخل مفتاح الإدارة (ADMIN_KEY) الذي وضعته في إعدادات Vercel.</p>
+    <input class="inp ltr" id="k" type="password" placeholder="ADMIN_KEY" autocomplete="off"><label style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="rem"> تذكّر المفتاح على هذا الجهاز</label>
+    <button class="btn" id="go" style="width:100%;margin-top:8px">دخول</button></div>`;
+}
+function dash() {
+  if (!stats) return '<div class="empty">جارٍ التحميل…</div>';
+  const s = stats, c = (n, l) => `<div class="card stat"><b>${n}</b><span>${l}</span></div>`;
+  const banks = Object.entries(s.banks || {});
+  return `<div class="grid">${c(s.pending, 'طلبات جديدة')}${c(s.active, 'حسابات فعّالة')}${c(s.users, 'كل الحسابات')}${c(s.expiring, 'تنتهي خلال 30 يوماً')}${c(s.seenWeek, 'نشطون هذا الأسبوع')}${c(s.reports, 'بلاغات مفتوحة')}</div>
+   <div class="card"><h3 style="margin:0 0 8px">الطلاب حسب المرحلة</h3>${s.byStage.length ? `<table><tr><th>المنهج</th><th>المرحلة</th><th>العدد</th></tr>${s.byStage.map(r => `<tr><td>${esc(CUR.BOARDS[r.board] ? CUR.BOARDS[r.board].short : r.board)}</td><td>${r.stage}</td><td>${r.n}</td></tr>`).join('')}</table>` : '<div class="meta">لا يوجد طلاب بعد.</div>'}</div>
+   <div class="card"><h3 style="margin:0 0 8px">بنوك الأسئلة المنشورة (${banks.length})</h3>${banks.length ? `<table><tr><th>البنك</th><th>الأسئلة</th><th>الاختبارات</th><th>الإصدار</th></tr>${banks.map(([k, v]) => `<tr><td class="ltr">${esc(k)}</td><td>${v.questions}</td><td>${v.exams}</td><td class="ltr">${esc(v.version)}</td></tr>`).join('')}</table>` : '<div class="meta">لا توجد بنوك.</div>'}</div>`;
+}
+function requests() {
+  const st = data.reqStatus || 'pending', list = data.req;
+  const seg = `<div class="tabs">${[['pending', 'جديدة'], ['approved', 'مقبولة'], ['rejected', 'مرفوضة']].map(([k, l]) => `<button data-rs="${k}" class="${st === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (!list) return seg + '<div class="empty">جارٍ التحميل…</div>';
+  if (!list.length) return seg + '<div class="empty">لا توجد طلبات.</div>';
+  return seg + list.map(r => `<div class="card item" data-id="${r.id}"><div class="main"><h3>${esc(r.name)}</h3>
+    <div class="meta"><span class="ltr">${esc(r.contact)}</span>${r.email ? ' · <span class="ltr">' + esc(r.email) + '</span>' : ''}${r.country ? ' · ' + esc(r.country) : ''}<br>${esc(stageTxt(r.board, r.stage))} · ${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ''}${r.note ? '<br>السبب: ' + esc(r.note) : ''}</div></div>
+    ${st === 'pending' ? `<div class="acts"><button class="btn s" data-act="approve">قبول وإنشاء حساب</button><button class="btn s g" data-act="waAsk">واتساب</button><button class="btn s r" data-act="reject">رفض</button></div>` : `<div class="acts"><button class="btn s g" data-act="waAsk">واتساب</button></div>`}</div>`).join('');
+}
+function users() {
+  const list = data.users;
+  const bar = `<div class="row" style="margin-bottom:12px"><input class="inp" id="uq" placeholder="ابحث بالاسم أو اسم المستخدم أو الرقم" value="${esc(data.uq || '')}"><button class="btn" id="unew" style="flex:0 0 auto">حساب جديد مباشرة</button></div>`;
+  if (!list) return bar + '<div class="empty">جارٍ التحميل…</div>';
+  if (!list.length) return bar + '<div class="empty">لا توجد حسابات.</div>';
+  return bar + list.map(u => { const exp = new Date(u.expires_at) < new Date();
+    return `<div class="card item" data-id="${u.id}"><div class="main"><h3>${esc(u.name)} <span class="tag ltr">${esc(u.username)}</span> ${u.disabled ? '<span class="tag red">موقوف</span>' : exp ? '<span class="tag red">منتهي</span>' : '<span class="tag ok">فعّال</span>'}</h3>
+    <div class="meta"><span class="ltr">${esc(u.contact || '')}</span>${u.country ? ' · ' + esc(u.country) : ''} · ${esc(stageTxt(u.board, u.stage))}<br>ينتهي: ${fmt(u.expires_at)} · آخر ظهور: ${fmt(u.last_seen)}${u.device ? ' · ' + esc(u.device) : ''}</div></div>
+    <div class="acts"><button class="btn s" data-act="renew">تجديد سنة</button><button class="btn s g" data-act="edit">تعديل</button><button class="btn s g" data-act="resetPass">كلمة مرور جديدة</button><button class="btn s g" data-act="resetDev">فك الجهاز</button>
+    <button class="btn s ${u.disabled ? '' : 'r'}" data-act="toggle">${u.disabled ? 'تفعيل' : 'إيقاف'}</button><button class="btn s g" data-act="waUser">واتساب</button></div></div>`; }).join('');
+}
+function reports() {
+  const list = data.reports;
+  if (!list) return '<div class="empty">جارٍ التحميل…</div>';
+  if (!list.length) return '<div class="empty">لا توجد بلاغات مفتوحة.</div>';
+  return list.map(r => `<div class="card item" data-id="${r.id}"><div class="main"><h3 class="ltr" style="text-align:start">${esc(r.qid || '—')} <span class="tag">${esc('s' + r.stage + '/' + r.subject)}</span></h3>
+    <div style="margin:6px 0;line-height:1.6;direction:auto">${esc(r.text)}</div><div class="meta">${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ' · زائر'}</div></div>
+    <div class="acts"><button class="btn s" data-act="resolve">تمت المعالجة</button></div></div>`).join('');
+}
+function settingsView() {
+  const s = settings; if (!s) return '<div class="empty">جارٍ التحميل…</div>';
+  return `<div class="card"><h3 style="margin:0">الاشتراك والدفع</h3>
+    <label>رقم واتساب (مع رمز الدولة)</label><input class="inp ltr" id="s-wa" value="${esc(s.whatsapp)}" placeholder="201553483027">
+    <div class="row"><div><label>السعر بالعربية</label><input class="inp" id="s-par" value="${esc(s.price.ar)}" placeholder="مثال: 60 دولاراً في السنة"></div><div><label>Price (English)</label><input class="inp ltr" id="s-pen" value="${esc(s.price.en)}" placeholder="e.g. $60 per year"></div></div>
+    <div class="row"><div><label>طريقة الدفع بالعربية</label><textarea class="inp" id="s-iar">${esc(s.payInfo.ar)}</textarea></div><div><label>How to pay (English)</label><textarea class="inp ltr" id="s-ien">${esc(s.payInfo.en)}</textarea></div></div>
+    <div class="row"><div><label>عدد الوحدات المجانية في كل مادة</label><input class="inp" id="s-free" type="number" min="0" max="5" value="${esc(s.freeUnits)}"></div><div><label>مدة الاشتراك (بالسنوات)</label><input class="inp" id="s-years" type="number" step="0.5" min="0.5" max="5" value="${esc(s.years)}"></div></div></div>
+   <div class="card"><h3 style="margin:0">الإصدارات والتحميل</h3>
+    <div class="row"><div><label>آخر إصدار</label><input class="inp ltr" id="s-latest" value="${esc(s.latest)}"></div><div><label>أقل إصدار مسموح</label><input class="inp ltr" id="s-min" value="${esc(s.minVersion)}"></div></div>
+    <div class="row"><div><label>رابط تحميل أندرويد</label><input class="inp ltr" id="s-dla" value="${esc(s.downloads.android)}"></div><div><label>رابط تحميل ويندوز</label><input class="inp ltr" id="s-dlw" value="${esc(s.downloads.windows)}"></div></div></div>
+   <button class="btn" id="ssave">حفظ الإعدادات</button>`;
+}
+function render() {
+  if (!KEY) { app.innerHTML = loginView(); const go = () => { const k = app.querySelector('#k').value.trim(); if (!k) return; KEY = k; if (app.querySelector('#rem').checked) LSs('key', k); else sessionStorage.setItem('igadm.key', k); load(); }; app.querySelector('#go').onclick = go; app.querySelector('#k').onkeydown = e => { if (e.key === 'Enter') go(); }; return; }
+  const pend = stats ? stats.pending : 0, rep = stats ? stats.reports : 0;
+  const T = [['dash', 'الرئيسية'], ['requests', 'الطلبات', pend], ['users', 'الطلاب'], ['reports', 'البلاغات', rep], ['settings', 'الإعدادات']];
+  app.innerHTML = `<header><img src="../img/icon-192.png" alt=""><h1>Ooz IG — الإدارة<small>تصميم م. أسامة أبو الحسن</small></h1><button class="btn g s" id="ref">تحديث</button><button class="btn g s" id="out">خروج</button></header>
+   <div class="tabs">${T.map(([k, l, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>
+   <div id="body">${({ dash, requests, users, reports, settings: settingsView })[tab]()}</div>`;
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); load(); });
+  app.querySelector('#ref').onclick = () => load();
+  app.querySelector('#out').onclick = () => { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); };
+  wire();
+}
+function rowOf(el, list) { const id = Number(el.closest('[data-id]').dataset.id); return (list || []).find(x => x.id === id); }
+function wire() {
+  const b = app.querySelector('#body');
+  b.querySelectorAll('[data-rs]').forEach(x => x.onclick = () => { data.reqStatus = x.dataset.rs; data.req = null; render(); load(); });
+  b.querySelectorAll('[data-act]').forEach(x => x.onclick = () => ACT[x.dataset.act](x));
+  const uq = b.querySelector('#uq'); if (uq) { let t = 0; uq.oninput = () => { clearTimeout(t); t = setTimeout(() => { data.uq = uq.value; loadUsers(); }, 350); }; }
+  const un = b.querySelector('#unew'); if (un) un.onclick = newUser;
+  const ss = b.querySelector('#ssave'); if (ss) ss.onclick = saveSettings;
+}
+const ACT = {
+  approve(el) {
+    const r = rowOf(el, data.req);
+    modal(`<h3>قبول طلب ${esc(r.name)}</h3><p class="meta">تأكد من وصول الدفع أولاً. يمكنك تعديل المرحلة قبل إنشاء الحساب.</p>${stageOptions(r.board, r.stage)}
+      <label>مدة الاشتراك (بالسنوات)</label><input class="inp" data-f="years" type="number" step="0.5" min="0.5" value="${settings ? settings.years : 1}">
+      <div class="acts"><button class="btn" id="ok">إنشاء الحساب</button><button class="btn g" data-close>إلغاء</button></div>`, bg => {
+      bg.querySelector('#ok').onclick = async () => {
+        try { const c = await api('aApprove', { id: r.id, board: bg.querySelector('[data-f=board]').value, stage: Number(bg.querySelector('[data-f=stage]').value), years: Number(bg.querySelector('[data-f=years]').value) });
+          bg.remove(); showCred(c, r.contact); load(); } catch (e) { fail(e); }
+      };
+    });
+  },
+  reject(el) {
+    const r = rowOf(el, data.req);
+    modal(`<h3>رفض طلب ${esc(r.name)}</h3><label>السبب (يظهر للطالب)</label><input class="inp" id="nt" placeholder="مثال: لم يصل الدفع"><div class="acts"><button class="btn r" id="ok">رفض</button><button class="btn g" data-close>إلغاء</button></div>`, bg => {
+      bg.querySelector('#ok').onclick = async () => { try { await api('aReject', { id: r.id, note: bg.querySelector('#nt').value }); bg.remove(); load(); } catch (e) { fail(e); } };
+    });
+  },
+  waAsk(el) { const r = rowOf(el, data.req); wa(r.contact, `مرحباً ${r.name}، بخصوص طلب حسابك في Ooz IG (${stageTxt(r.board, r.stage)}).`); },
+  async renew(el) { const u = rowOf(el, data.users); if (!confirm('تجديد اشتراك ' + u.name + ' سنة كاملة؟')) return; try { await api('aUserUpdate', { id: u.id, extendDays: 365 }); toast('تم التجديد'); loadUsers(); } catch (e) { fail(e); } },
+  edit(el) {
+    const u = rowOf(el, data.users);
+    modal(`<h3>تعديل ${esc(u.name)}</h3>${stageOptions(u.board, u.stage)}<label>إضافة أيام للاشتراك</label><input class="inp" data-f="days" type="number" value="0">
+      <div class="acts"><button class="btn" id="ok">حفظ</button><button class="btn r" id="del">حذف الحساب</button><button class="btn g" data-close>إلغاء</button></div>`, bg => {
+      bg.querySelector('#ok').onclick = async () => { try { await api('aUserUpdate', { id: u.id, board: bg.querySelector('[data-f=board]').value, stage: Number(bg.querySelector('[data-f=stage]').value), extendDays: Number(bg.querySelector('[data-f=days]').value) || 0 }); bg.remove(); toast('تم الحفظ'); loadUsers(); } catch (e) { fail(e); } };
+      bg.querySelector('#del').onclick = async () => { if (!confirm('حذف حساب ' + u.name + ' نهائياً مع تقدّمه؟')) return; try { await api('aDeleteUser', { id: u.id }); bg.remove(); toast('تم الحذف'); loadUsers(); } catch (e) { fail(e); } };
+    });
+  },
+  async resetPass(el) { const u = rowOf(el, data.users); if (!confirm('إنشاء كلمة مرور جديدة لـ ' + u.name + '؟ سيخرج من جهازه.')) return; try { const r = await api('aUserUpdate', { id: u.id, resetPassword: true }); showCred({ name: u.name, username: r.username, password: r.password }, u.contact); } catch (e) { fail(e); } },
+  async resetDev(el) { const u = rowOf(el, data.users); try { await api('aUserUpdate', { id: u.id, resetDevice: true }); toast('تم تسجيل خروجه من جهازه'); loadUsers(); } catch (e) { fail(e); } },
+  async toggle(el) { const u = rowOf(el, data.users); try { await api('aUserUpdate', { id: u.id, disabled: !u.disabled }); loadUsers(); } catch (e) { fail(e); } },
+  waUser(el) { const u = rowOf(el, data.users); wa(u.contact, `مرحباً ${u.name}، بخصوص حسابك في Ooz IG (${u.username}).`); },
+  async resolve(el) { const r = rowOf(el, data.reports); try { await api('aResolve', { id: r.id }); data.reports = data.reports.filter(x => x.id !== r.id); if (stats) stats.reports--; render(); } catch (e) { fail(e); } }
+};
+function newUser() {
+  modal(`<h3>حساب جديد مباشرة</h3><label>الاسم</label><input class="inp" data-f="name"><label>رقم واتساب</label><input class="inp ltr" data-f="contact"><label>الدولة</label><input class="inp" data-f="country">
+    <label>المنهج والمرحلة</label>${stageOptions('cam', 1)}<label>مدة الاشتراك (بالسنوات)</label><input class="inp" data-f="years" type="number" step="0.5" value="${settings ? settings.years : 1}">
+    <div class="acts"><button class="btn" id="ok">إنشاء</button><button class="btn g" data-close>إلغاء</button></div>`, bg => {
+    bg.querySelector('#ok').onclick = async () => {
+      const f = k => bg.querySelector(`[data-f=${k}]`).value;
+      try { const c = await api('aCreateUser', { name: f('name'), contact: f('contact'), country: f('country'), board: f('board'), stage: Number(f('stage')), years: Number(f('years')) }); bg.remove(); showCred(c, f('contact')); loadUsers(); } catch (e) { fail(e); }
+    };
+  });
+}
+async function saveSettings() {
+  const v = id => app.querySelector('#' + id).value;
+  try {
+    const r = await api('aSaveSettings', { settings: { whatsapp: v('s-wa'), price: { ar: v('s-par'), en: v('s-pen') }, payInfo: { ar: v('s-iar'), en: v('s-ien') }, freeUnits: Number(v('s-free')), years: Number(v('s-years')), latest: v('s-latest'), minVersion: v('s-min'), downloads: { android: v('s-dla'), windows: v('s-dlw') } } });
+    settings = r.settings; toast('تم حفظ الإعدادات'); render();
+  } catch (e) { fail(e); }
+}
+async function loadUsers() { try { data.users = (await api('aUsers', { q: data.uq || '' })).list; render(); const q = app.querySelector('#uq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } catch (e) { fail(e); } }
+async function load() {
+  render();
+  try {
+    stats = await api('aStats');
+    if (!settings) settings = (await api('aSettings')).settings;
+    if (tab === 'requests') data.req = (await api('aRequests', { status: data.reqStatus || 'pending' })).list;
+    if (tab === 'users') { await loadUsers(); return; }
+    if (tab === 'reports') data.reports = (await api('aReports')).list;
+    render();
+  } catch (e) { if (KEY) fail(e); }
+}
+window.D = { back: () => { const m = document.querySelector('.modal-bg'); if (m) { m.remove(); return true; } if (tab !== 'dash') { tab = 'dash'; render(); return true; } return false; } };
+if (KEY) load(); else render();
+})();
