@@ -1,7 +1,7 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
@@ -15,7 +15,7 @@ const LS = {
 };
 const S = {
   lang: LS.get('lang', /^ar/i.test(navigator.language || '') ? 'ar' : 'en'),
-  board: LS.get('board', null), stage: LS.get('stage', null),
+  board: LS.get('board', null), stage: LS.get('stage', null), tier: LS.get('tier', 'ext'),
   token: LS.get('token', null), user: LS.get('user', null),
   cfg: LS.get('cfg', { whatsapp: '', price: { en: '', ar: '' }, payInfo: { en: '', ar: '' }, freeUnits: 1 }),
   counts: LS.get('counts', {}), reqCode: LS.get('reqCode', null), online: navigator.onLine !== false
@@ -30,7 +30,14 @@ const nl = s => esc(s).replace(/\n/g, '<br>');
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const subName = (id, board) => { const r = CUR.BOARDS[board || S.board] && CUR.BOARDS[board || S.board].rename && CUR.BOARDS[board || S.board].rename[id]; return (r || CUR.SUBJECTS[id])[S.lang] || CUR.SUBJECTS[id].en; };
-const stageLabel = (st, board) => { const b = CUR.BOARDS[board || S.board] || CUR.BOARDS.cam; return b.stageWord[S.lang] + ' ' + st; };
+const stageLabel = (st, board) => CUR.stageName(board || S.board || 'cam', st, S.lang);
+const subsOf = (board, st) => CUR.subjectsFor(board || S.board, st || S.stage);
+const tiered = (st) => CUR.hasTiers(S.board, st || S.stage);
+const coreOnly = (st) => tiered(st) && S.tier === 'core';
+function tierView(r) {
+  if (!r || !r.bank || !coreOnly()) return r;
+  return { ...r, bank: { ...r.bank, questions: r.bank.questions.filter(q => q.tier !== 'ext'), exams: (r.bank.exams || []).filter(e => e.tier !== 'ext') } };
+}
 const bkey = (st, sub) => 's' + st + '/' + sub;
 let toastT = 0;
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
@@ -54,9 +61,14 @@ const IC = {
   digital: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2', global: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   humanities: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18', art: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8zM7.5 11h.01M10 7h.01M15 7h.01',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', pe: 'M13 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM8 21l3-6 3 2v5M6 12l4-3h4l2 4 3 1M11 15l1-6',
-  wellbeing: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'
+  wellbeing: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  addmaths: 'M4 18c4 0 4-12 8-12s4 12 8 12M4 12h16', physics: 'M12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 3c4.5 0 4.5 18 0 18S7.5 3 12 3zM3.5 7.5c2.2-3.9 17 5.1 17 9s-14.8-5.1-17-9z',
+  chemistry: 'M9 3h6M10 3v5l-5 10a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-10V3M7.5 14h9', biology: 'M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8 7h8M8 17h8',
+  cs: 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 4l-4 16', business: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', economics: 'M4 20V10M10 20V4M16 20v-7M3 20h18M4 10l6-5 6 6 5-4',
+  accounting: 'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h6'
 };
-const SUBC = { maths: '#E3C07A', english: '#7FD3C4', esl: '#9FE0D4', science: '#FFB36B', computing: '#A9B7FF', digital: '#E3C07A', global: '#7FD3C4', humanities: '#F3D697', art: '#FF9FB0', music: '#C9A7FF', pe: '#FFB36B', wellbeing: '#9FE0B0' };
+IC.ict = IC.computing; IC.geography = IC.global;
+const SUBC = { addmaths: '#F3D697', physics: '#A9B7FF', chemistry: '#9FE0D4', biology: '#9BE38A', ict: '#A9B7FF', cs: '#C9A7FF', business: '#FFB36B', economics: '#E3C07A', accounting: '#7FD3C4', geography: '#7FD3C4', maths: '#E3C07A', english: '#7FD3C4', esl: '#9FE0D4', science: '#FFB36B', computing: '#A9B7FF', digital: '#E3C07A', global: '#7FD3C4', humanities: '#F3D697', art: '#FF9FB0', music: '#C9A7FF', pe: '#FFB36B', wellbeing: '#9FE0B0' };
 const svg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k] || ''}"/></svg>`;
 const fillSvg = d => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLAY = fillSvg('M8 5v14l11-7z'), FIRE = fillSvg('M12 2c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-9z');
@@ -148,15 +160,15 @@ async function getBank(st, sub) {
   const k = bkey(st, sub);
   if (banks[k]) return banks[k];
   try {
-    const r = await api('bank', { board: S.board, stage: st, subject: sub });
+    let r = await api('bank', { board: S.board, stage: st, subject: sub });
     if (!r.ready) return null;
-    banks[k] = r; LS.set('bank.' + k + (r.full ? '' : '.trial'), r);
+    LS.set('bank.' + k + (r.full ? '' : '.trial'), r); r = tierView(r); banks[k] = r;
     if (r.full) LS.del('bank.' + k + '.trial');
     return r;
   } catch (e) {
     if (e.code !== 'net') throw e;
     const saved = (S.token && LS.get('bank.' + k, null)) || LS.get('bank.' + k + '.trial', null);
-    if (saved) { banks[k] = saved; return saved; }
+    if (saved) { banks[k] = tierView(saved); return banks[k]; }
     throw e;
   }
 }
@@ -246,7 +258,7 @@ SCREENS.choose = a => {
     ${Object.entries(CUR.BOARDS).map(([id, b]) => `<button class="bd ${board === id ? 'on' : ''}" data-a="pickBoard" data-v="${id}"><span class="mono">${b.short[0]}</span><span style="flex:1"><b>${esc(b[S.lang])}</b><small class="ltr">${esc(t('boardSub')[id])}</small></span><span class="dot"></span></button>`).join('')}
     <div class="bd soon"><span class="mono">O</span><span style="flex:1"><b>Oxford AQA</b><small>International GCSE · AS &amp; A Level — ${esc(t('soon'))}</small></span></div>
    </div>
-   ${B.phases.map(ph => `<div class="phase">${esc(ph[S.lang])}</div><div class="stg" style="padding-top:8px">${ph.stages.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="pickStage" data-v="${n}">${n}</button>`).join('')}</div>`).join('')}
+   ${B.phases.map(ph => `<div class="phase">${esc(ph[S.lang])}</div><div class="stg" style="padding-top:8px">${ph.stages.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="pickStage" data-v="${n}"${ph.label ? ' style="grid-column:1/-1"' : ''}>${ph.label ? esc(ph.label[S.lang]) : n}</button>`).join('')}</div>`).join('')}
    <div class="chips">${CUR.SOON.map(x => `<span class="chip lock">${esc(x[S.lang])} · ${esc(t('soon'))}</span>`).join('')}</div>
    <div class="pad" style="padding-top:22px"><button class="btn" data-a="chosen" ${stage ? '' : 'disabled'}>${esc(t('continue'))}${stage ? ' · ' + esc(B.short + ' · ' + stageLabel(stage, board)) : ''}</button></div>
   </div>`;
@@ -263,7 +275,7 @@ ACT.chosen = () => {
 function greet() { const h = new Date().getHours(); return t(h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'); }
 SCREENS.home = () => {
   if (!S.board || !S.stage) { cur = { name: 'welcome', args: {} }; return SCREENS.welcome(); }
-  const B = CUR.BOARDS[S.board], subs = B.subjects, st = S.stage;
+  const B = CUR.BOARDS[S.board], subs = subsOf(), st = S.stage;
   const name = S.user ? S.user.name.split(/\s+/)[0] : t('student');
   const todayN = P.days[today()] || 0, sk = streak();
   const last = P.last && P.last.stage === st && subs.includes(P.last.subject) ? P.last : null;
@@ -304,7 +316,7 @@ SCREENS.home = () => {
 AFTER.home = () => {
   // fetch banks of subjects in view quietly so progress bars and the continue card fill in
   const st = S.stage;
-  CUR.BOARDS[S.board].subjects.filter(s => S.counts[bkey(st, s)] && !banks[bkey(st, s)]).slice(0, 3).forEach(s => getBank(st, s).then(() => { }).catch(() => { }));
+  subsOf().filter(s => S.counts[bkey(st, s)] && !banks[bkey(st, s)]).slice(0, 3).forEach(s => getBank(st, s).then(() => { }).catch(() => { }));
 };
 ACT.openSub = v => { if (!S.counts[bkey(S.stage, v)]) { toast(t('comingSoonSubj')); return; } go('subject', { sub: v, tab: 'units' }); };
 ACT.openUnit = v => { const [sub, unit] = v.split('|'); startQuiz({ sub, mode: 'unit', unit }); };
@@ -327,8 +339,8 @@ SCREENS.subject = a => {
     return `${top(subName(sub))}<div class="spinner"></div>`;
   }
   const bank = b.bank, c = S.counts[k] || {};
-  const total = c.questions || bank.questions.length, pctAll = subjectPct(st, sub);
-  const unitsAll = (c.units && c.units.length ? c.units : bank.units.map(u => ({ ...u, n: bank.questions.filter(x => x.unit === u.id).length })));
+  const total = (coreOnly() && c.qc != null ? c.qc : c.questions) || bank.questions.length, pctAll = subjectPct(st, sub);
+  const unitsAll = (c.units && c.units.length ? c.units.map(u => coreOnly() && u.nc != null ? { ...u, n: u.nc } : u) : bank.units.map(u => ({ ...u, n: bank.questions.filter(x => x.unit === u.id).length })));
   const lockedSet = new Set((b.locked && b.locked.units) || []);
   const wrong = (P.wrong[k] || []).filter(id => bank.questions.some(x => x.id === id));
   const tab = a.tab || 'units';
@@ -366,9 +378,10 @@ SCREENS.subject = a => {
      <div class="meta"><span><b>${unitsAll.length}</b> ${esc(t('units'))}</span><span><b>${total}</b> ${esc(t('questions'))}</span><span><b class="ltr">${pctAll}%</b></span></div></div>
   </div>
   <div class="tabs" role="tablist">${[['units', t('units')], ['tests', t('tests')], ['mistakes', t('mistakes') + (wrong.length ? ' · ' + wrong.length : '')]].map(([id, l]) => `<button role="tab" class="${tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`).join('')}</div>
-  <div class="scroll nonav"><div class="list">${body}</div></div>`;
+  <div class="scroll nonav">${tiered() ? `<div class="chips" style="padding:12px 20px 0">${[['core', t('core')], ['ext', t('extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
 };
 ACT.tab = v => { cur.args.tab = v; render(); };
+ACT.setTier = v => { S.tier = v === 'core' ? 'core' : 'ext'; LS.set('tier', S.tier); Object.keys(banks).forEach(k => { if (k.startsWith('s' + S.stage + '/')) delete banks[k]; }); toast(t(S.tier === 'core' ? 'core' : 'extended')); render(); };
 ACT.unit = v => {
   const b = banks[bkey(S.stage, cur.args.sub)];
   if (b && ((b.locked && b.locked.units.includes(v)) || !b.bank.units.some(x => x.id === v))) { upsell(); return; }

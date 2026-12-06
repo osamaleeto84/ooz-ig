@@ -14,7 +14,7 @@ SCREENS.progress = a => {
   if (range === 'week') { for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); days.push([d.toLocaleDateString(S.lang === 'ar' ? 'ar' : 'en', { weekday: 'narrow' }), P.days[k] || 0]); } }
   else { for (let w = 3; w >= 0; w--) { let n = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - w * 7 - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n += P.days[k] || 0; } days.push(['W' + (4 - w), n]); } }
   const total = days.reduce((x, y) => x + y[1], 0), max = Math.max(1, ...days.map(d => d[1]));
-  const subs = (A.S.board ? window.IG_CURRICULUM.BOARDS[S.board].subjects : []).map(s => { const r = P.sub[A.bkey(S.stage, s)]; return r && r.a ? [s, Math.round(100 * r.c / r.a), r.a] : null; }).filter(Boolean);
+  const subs = (A.S.board ? window.IG_CURRICULUM.subjectsFor(S.board, S.stage) : []).map(s => { const r = P.sub[A.bkey(S.stage, s)]; return r && r.a ? [s, Math.round(100 * r.c / r.a), r.a] : null; }).filter(Boolean);
   const weak = subs.slice().sort((x, y) => x[1] - y[1])[0];
   return `${A.top(t('yourProgress'), false, `<div class="seg">${['week', 'month'].map(r => `<button class="${range === r ? 'on' : ''}" data-a="range" data-v="${r}">${esc(t(r))}</button>`).join('')}</div>`)}
   <div class="scroll">
