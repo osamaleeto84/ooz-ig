@@ -1,11 +1,12 @@
 /* Ooz IG admin: account requests, students, reports and settings. The admin key stays on this device only. */
 (function () {
 'use strict';
-const CUR = window.IG_CURRICULUM, API = window.IG_API, N = window.N || { openUrl: u => window.open(u, '_blank'), copy: x => navigator.clipboard.writeText(x) };
+const CUR = window.IG_CURRICULUM, N = window.N || { openUrl: u => window.open(u, '_blank'), copy: x => navigator.clipboard.writeText(x) };
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LSg = (k, d) => { try { const v = localStorage.getItem('igadm.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const LSs = (k, v) => { try { if (v == null) localStorage.removeItem('igadm.' + k); else localStorage.setItem('igadm.' + k, JSON.stringify(v)); } catch (e) { } };
+let API = LSg('api', null) || window.IG_API;
 let KEY = LSg('key', null) || sessionStorage.getItem('igadm.key') || null;
 let tab = 'dash', data = {}, settings = null, stats = null;
 const fmt = d => d ? new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
@@ -43,7 +44,8 @@ const stageOptions = (b, s) => `<select class="inp" data-f="board">${Object.entr
 // ---------- screens ----------
 function loginView() {
   return `<div class="login"><img src="../img/icon-512.png" alt=""><h1 style="margin:16px 0 4px">Ooz IG — الإدارة</h1><p class="meta">أدخل مفتاح الإدارة (ADMIN_KEY) الذي وضعته في إعدادات Vercel.</p>
-    <input class="inp ltr" id="k" type="password" placeholder="ADMIN_KEY" autocomplete="off"><label style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="rem"> تذكّر المفتاح على هذا الجهاز</label>
+    <input class="inp ltr" id="k" type="password" placeholder="ADMIN_KEY" autocomplete="off">
+    <label style="text-align:start">رابط الخادم</label><input class="inp ltr" id="srv" value="${esc(API)}" placeholder="https://ooz-ig-server.vercel.app/api"><label style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="rem"> تذكّر المفتاح على هذا الجهاز</label>
     <button class="btn" id="go" style="width:100%;margin-top:8px">دخول</button></div>`;
 }
 function dash() {
@@ -95,7 +97,7 @@ function settingsView() {
    <button class="btn" id="ssave">حفظ الإعدادات</button>`;
 }
 function render() {
-  if (!KEY) { app.innerHTML = loginView(); const go = () => { const k = app.querySelector('#k').value.trim(); if (!k) return; KEY = k; if (app.querySelector('#rem').checked) LSs('key', k); else sessionStorage.setItem('igadm.key', k); load(); }; app.querySelector('#go').onclick = go; app.querySelector('#k').onkeydown = e => { if (e.key === 'Enter') go(); }; return; }
+  if (!KEY) { app.innerHTML = loginView(); const go = () => { const k = app.querySelector('#k').value.trim(); if (!k) return; let u = app.querySelector('#srv').value.trim().replace(/\/+$/, ''); if (u && !/\/api$/.test(u) && /^https?:\/\//.test(u)) u += '/api'; if (u) { API = u; LSs('api', u === window.IG_API ? null : u); } KEY = k; if (app.querySelector('#rem').checked) LSs('key', k); else sessionStorage.setItem('igadm.key', k); load(); }; app.querySelector('#go').onclick = go; app.querySelector('#k').onkeydown = e => { if (e.key === 'Enter') go(); }; return; }
   const pend = stats ? stats.pending : 0, rep = stats ? stats.reports : 0;
   const T = [['dash', 'الرئيسية'], ['requests', 'الطلبات', pend], ['users', 'الطلاب'], ['reports', 'البلاغات', rep], ['settings', 'الإعدادات']];
   app.innerHTML = `<header><img src="../img/icon-192.png" alt=""><h1>Ooz IG — الإدارة<small>تصميم م. أسامة أبو الحسن</small></h1><button class="btn g s" id="ref">تحديث</button><button class="btn g s" id="out">خروج</button></header>
