@@ -56,7 +56,7 @@ def _nq(x):
     if x.get('type') == 'match': x['pairs'] = sorted(map(tuple, x['pairs']))
     return json.dumps(x, sort_keys=True, ensure_ascii=False)
 def _norm(d):
-    return (d['units'], sorted(_nq(q) for q in d['questions']), [(e['id'], e['title'], sorted(_nq(q) for q in e['questions'])) for e in d.get('exams', [])])
+    return (d['units'], sorted(_nq(q) for q in d['questions']), [(e['id'], e['title'], e.get('tier'), sorted(_nq(q) for q in e['questions'])) for e in d.get('exams', [])])
 
 def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
     """units: list of (unit_id, unit_name, [questions]); exams: list of (exam_id, title, minutes, [questions])."""
@@ -82,11 +82,12 @@ def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
     except ImportError:
         pass
     ex = []
-    for eid, title, minutes, items in exams:
+    for e in exams:
+        eid, title, minutes, items = e[:4]; more_ = e[4] if len(e) > 4 else {}
         eq = []
         for i, x in enumerate(items, 1):
             check(x); eq.append({'id': f'{prefix}-{eid}-{i:02d}', **x})
-        ex.append({'id': eid, 'title': title, 'minutes': minutes, 'questions': eq})
+        ex.append({'id': eid, 'title': title, 'minutes': minutes, **more_, 'questions': eq})
     d = {'stage': stage, 'subject': subject, 'version': version, 'units': us, 'questions': qs, 'exams': ex}
     os.makedirs(os.path.join(OUT, f's{stage}'), exist_ok=True)
     path = os.path.join(OUT, f's{stage}', f'{subject}.json')
@@ -112,5 +113,8 @@ def index():
             d = json.load(open(os.path.join(p, f), encoding='utf8'))
             idx[f'{st}/{f[:-5]}'] = {'questions': len(d['questions']), 'exams': len(d['exams']), 'version': d['version'],
                                      'units': [{'id': u['id'], 'name': u['name'], 'n': sum(1 for q in d['questions'] if q['unit'] == u['id'])} for u in d['units']]}
+            if any(q.get('tier') for q in d['questions']):
+                e = idx[f'{st}/{f[:-5]}']; e['qc'] = sum(1 for q in d['questions'] if q.get('tier') != 'ext')
+                for u in e['units']: u['nc'] = sum(1 for q in d['questions'] if q['unit'] == u['id'] and q.get('tier') != 'ext')
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('index:', len(idx), 'banks,', sum(v['questions'] for v in idx.values()), 'questions')

@@ -48,9 +48,28 @@ CP = {  # structured, multi-mark items in Checkpoint style (original)
  ],
 }
 
+def igcse(subject, qs, r):
+    units = {}
+    for q in qs: units.setdefault(q['unit'], []).append(q)
+    out = []
+    for tier, size, mins, n in (('core', 30, 60, 3), ('ext', 40, 90, 3)):
+        used = set()
+        for s in range(n):
+            picks = []
+            per = max(2, size // len(units))
+            for uid, items in units.items():
+                pool = [q for q in items if (tier == 'ext' or q.get('tier') != 'ext') and q['id'] not in used] or [q for q in items if tier == 'ext' or q.get('tier') != 'ext']
+                for q in r.sample(pool, min(per, len(pool))): picks.append(q); used.add(q['id'])
+            r.shuffle(picks); picks = picks[:size]
+            eq = [{k: v for k, v in q.items() if k not in ('id', 'unit')} for q in picks]
+            title = f'{"Core" if tier == "core" else "Extended"} practice paper – Set {s + 1}'
+            out.append((f'{tier}{s + 1}', title, mins, eq, {'tier': tier} if tier == 'ext' else {}))
+    return out
+
 def papers(subject, stage, qs):
     """Return extra exams built from the bank: several balanced practice papers."""
     r = random.Random(stage * 31 + len(subject))
+    if stage == 10: return igcse(subject, qs, r)
     units = {}
     for q in qs: units.setdefault(q['unit'], []).append(q)
     CHECKPOINT = {'maths', 'english', 'science', 'esl'}

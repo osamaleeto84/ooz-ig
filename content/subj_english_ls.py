@@ -53,8 +53,8 @@ PASS = [
   M('Why does the writer focus on tiny details like a single blade of grass?', ['to slow time and show Samir’s concentration', 'to describe gardening', 'to show he is bored', 'to show the pitch is new'], 'to slow time and show Samir’s concentration'), M('How does the extract end?', ['on a cliffhanger', 'with the result', 'with a flashback', 'with dialogue'], 'on a cliffhanger')]),
 ]
 
-def units(stage):
-    g = ME.R(88000 + stage)
+def units(stage, seed=None):
+    g = ME.R(seed or 88000 + stage)
     VO = ME.g_spell(g, [5, 6], 30) + ME.g_def(g, 40, 0, len(ME.DEF)) + ME.g_syn(g, 30, 10, len(ME.SYN)) + ME.g_opp(g, 30, 20, len(ME.OPP)) + ME.g_homo(g, 28) + ME.g_prefix(g, 24, ['im', 'in', 'il', 'ir', 'anti', 'auto', 'over', 'mis', 'dis'])
     GR = ME.g_clause(g, 8) + ME.g_voice(g, 18) + ME.g_modal(g, 14) + ME.g_tense(g, 16) + ME.g_class(g, 30, ['noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction']) + ME.g_conj(g, 10) + \
          [M(f'Is this a simple, compound or complex sentence? “{s}”', ['simple', 'compound', 'complex'], t) for s, t in SENTS] + ME.g_speech(g, 16) + ME.g_apos(g, 16) + ME.g_punct(g, 14) + ME.g_contr(g, 12)

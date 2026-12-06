@@ -342,8 +342,8 @@ def g_pass(stage):
             for x in qs: x = dict(x); x['q'] = f'Read “{t}”.\n\n{text}\n\n' + x['q']; out.append(x)
     return out
 
-def units(stage):
-    g = R(9000 + stage)
+def units(stage, seed=None):
+    g = R(seed or 9000 + stage)
     V = g_vocab(g, stage, 90 if stage < 3 else 60) + g_opp(g, 14 + stage * 2, 14 + stage * 5) + (g_syn(g, 10 + stage * 2, 10 + stage * 6) if stage > 1 else []) + (g_def(g, 12, 8 + stage * 5) if stage > 2 else []) + g_plural(g, 10 + stage)
     G_ = {1: lambda: g_articles(g, 16) + g_be(g, 16) + g_have(g, 12) + g_can(g, 12) + g_there(g, 12) + g_prep_place(g, 12),
           2: lambda: g_articles(g, 12) + g_present(g, 18) + g_cont(g, 14) + g_there(g, 10) + g_prep_place(g, 12) + g_poss(g, 12) + g_can(g, 8),
