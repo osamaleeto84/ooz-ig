@@ -247,7 +247,7 @@ SENT = {1: ['I like red apples', 'The cat is on the bed', 'My name is Sam', 'Thi
  5: ['If it rains we will stay inside', 'The boy who lives next door is my friend', 'You should drink more water', 'Have you finished your homework yet', 'This is the museum where we saw the dinosaur'],
  6: ['Although it was late we kept talking', 'The bridge was built in 1990', 'She asked me where I lived', 'Unless you hurry you will miss the bus', 'I would travel the world if I were rich']}
 def g_wordorder(g, stage, k):
-    pool = [s for st in range(max(1, stage - 1), stage + 1) for s in SENT[st]]; out = []
+    pool = [s for st in range(max(1, stage - 1), stage + 1) for s in SENT[min(st, 6)]]; out = []
     for s in g.sample(pool, k):
         ws = s.split()
         if len(set(ws)) == len(ws): out.append(O('Put the words in order to make a sentence.', ws))
@@ -268,7 +268,7 @@ def g_link(g, k):
     return [g.mc(f'Join the ideas: “{a} ____ {b}.”', c, ['and', 'but', 'so', 'because', 'or']) for a, b, c in g.sample(S, k)]
 
 def g_spell(g, stage, k):
-    words = SPELL[max(1, stage - 1)] + SPELL[stage]; out = []
+    words = SPELL[max(1, min(stage, 6) - 1)] + SPELL[min(stage, 6)]; out = []
     for w in g.sample(words, k):
         bad = misspell(w, g)
         if len(bad) >= 3: out.append(g.mc('Which word is spelled correctly?', w, bad))
@@ -350,11 +350,11 @@ def units(stage):
           3: lambda: g_present(g, 14) + g_cont(g, 10) + g_past(g, 22) + g_qwords(g, 10) + g_comp(g, 10) + g_poss(g, 8) + g_time_prep(g, 10),
           4: lambda: g_past(g, 18) + g_comp(g, 14) + g_quant(g, 14) + g_future(g, 10) + g_freq(g, 10) + g_time_prep(g, 10) + g_qwords(g, 10),
           5: lambda: g_perfect(g, 18) + g_cond(g, 4) + g_rel(g, 8) + g_modal(g, 6) + g_pastcont(g, 12) + g_quant(g, 12) + g_future(g, 10) + g_comp(g, 10),
-          6: lambda: g_perfect(g, 18) + g_cond(g, 4) + g_rel(g, 8) + g_modal(g, 6) + g_pastcont(g, 14) + g_quant(g, 10) + g_past(g, 14) + g_freq(g, 8)}[stage]()
+          6: lambda: g_perfect(g, 18) + g_cond(g, 4) + g_rel(g, 8) + g_modal(g, 6) + g_pastcont(g, 14) + g_quant(g, 10) + g_past(g, 14) + g_freq(g, 8)}[min(stage, 6)]()
     Rd = g_pass(stage) + g_profile(g, 25 + stage * 3) + (g_timetable(g, 20 + stage * 3) if stage > 1 else g_profile(g, 15))
     W = g_wordorder(g, stage, 14) + g_caps(g, 14) + g_spell(g, stage, 20) + (g_link(g, 8) if stage > 1 else [])
     Ev = g_func(g, 18)
     return [('vocab', 'Vocabulary', V), ('grammar', 'Use of English (grammar)', G_), ('reading', 'Reading', Rd), ('writing', 'Writing and spelling', W), ('everyday', 'Everyday English', Ev)]
 
 if __name__ == '__main__':
-    for st in range(1, 7): build(st, 'esl', f'l{st}', units(st))
+    for st in range(1, 10): build(st, 'esl', f'l{st}', units(st))

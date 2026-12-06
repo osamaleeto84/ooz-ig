@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build every bank under content/s*/ then the index.
 set -e
+export PYTHONHASHSEED=0
 cd "$(dirname "$0")"
 for f in s*/*.py; do python3 -I "$f"; done
 for f in subj_*.py; do python3 -I "$f"; done

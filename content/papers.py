@@ -54,8 +54,8 @@ def papers(subject, stage, qs):
     units = {}
     for q in qs: units.setdefault(q['unit'], []).append(q)
     CHECKPOINT = {'maths', 'english', 'science', 'esl'}
-    if stage == 6 and subject in CHECKPOINT: n_sets, size, mins, label = 4, 36, 45, 'Checkpoint-style'
-    elif stage == 6: n_sets, size, mins, label = 3, 30, 40, 'End-of-Primary Practice'
+    if stage in (6, 9) and subject in CHECKPOINT: n_sets, size, mins, label = 4, 36, 45, 'Checkpoint-style'
+    elif stage in (6, 9): n_sets, size, mins, label = 3, 30, 40, ('End-of-Primary Practice' if stage == 6 else 'End-of-Lower-Secondary Practice')
     elif stage >= 3: n_sets, size, mins, label = 3, 30, 45, ('Progression Test-style' if subject in CHECKPOINT else 'Practice')
     else: n_sets, size, mins, label = 3, 20, 30, 'Practice Test'
     used = set(); out = []

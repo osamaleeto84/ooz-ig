@@ -162,4 +162,4 @@ def units(stage):
     return [('people', 'People: communities, rights and economics', PEO), ('past', 'Past: history and change', PAST), ('places', 'Places: maps and the world', PL)]
 
 if __name__ == '__main__':
-    for st in range(1, 7): build(st, 'humanities', f'h{st}', units(st))
+    for st in range(1, 10): build(st, 'humanities', f'h{st}', units(st))

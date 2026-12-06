@@ -188,7 +188,7 @@ def wellbeing_units(stage):
     return [('emotions', 'Feelings and emotions', EM), ('mindset', 'Growth mindset and resilience', MI), ('relationships', 'Friendships and kindness', RL), ('healthy', 'Healthy habits', HL)]
 
 if __name__ == '__main__':
-    for st in range(1, 7):
+    for st in range(1, 10):
         build(st, 'global', f'g{st}', global_units(st))
         build(st, 'art', f'a{st}', art_units(st))
         build(st, 'music', f'u{st}', music_units(st))

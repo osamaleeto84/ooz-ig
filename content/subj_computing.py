@@ -182,7 +182,7 @@ def g_pattern(g, k):
     return out
 
 def units(stage):
-    g = R(7700 + stage); hi = [0, 10, 14, 18, 24, 28, 32][stage]
+    g = R(7700 + stage); hi = [0, 10, 14, 18, 24, 28, 32, 32, 32, 32][stage]
     CT = g_defs(g, 14 + stage * 2, hi) + g_algo(g, 6) + g_robot(g, 24, turns=stage >= 4) + [tf(g, *x) for x in [('Decomposition means breaking a problem into smaller parts.', 'Decomposition means making a problem bigger.'), ('Algorithms must be precise and in the right order.', 'The order of an algorithm never matters.'), ('Abstraction means ignoring details that are not needed.', 'Abstraction means adding as much detail as possible.')]]
     PR = (g_trace(g, 40 + stage * 6, stage) if stage >= 3 else g_robot(g, 30) + [N(f'A sprite repeats “jump” {n} times, then “clap” {m} times. How many actions is that altogether?', n + m) for n, m in [(g.ri(2, 6), g.ri(1, 5)) for _ in range(20)]]) + g_blocks(g, 16 + stage * 2) + g_defs(g, 8, hi) + ([] if stage < 5 else g_logic(g, 14))
     DA = g_types(g, 10 + stage) + g_sortsearch(g, 20 + stage * 2) + (g_sheet(g, 20 + stage * 3) if stage >= 3 else []) + (g_db(g, 14 + stage * 2) if stage >= 4 else []) + (g_binary(g, 24, 15 if stage == 5 else 255) if stage >= 5 else []) + [C('Sort the data.', {'Numbers': ['42', '7', '3.5'], 'Text': ['Cairo', 'cat', 'hello']})]
@@ -195,4 +195,4 @@ def units(stage):
     return [('ct', 'Computational thinking', CT), ('prog', 'Programming', PR), ('data', 'Managing data', DA), ('net', 'Networks and digital communication', NW), ('sys', 'Computer systems', SY)]
 
 if __name__ == '__main__':
-    for st in range(1, 7): build(st, 'computing', f'c{st}', units(st))
+    for st in range(1, 10): build(st, 'computing', f'c{st}', units(st))

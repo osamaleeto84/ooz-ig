@@ -49,6 +49,15 @@ def check(x):
     if t == 'order': assert len(x['items']) >= 3 and len(set(x['items'])) == len(x['items']), x
     if t == 'classify': assert len(x['groups']) >= 2, x
 
+def _nq(x):
+    x = dict(x); x.pop('id', None)
+    if x.get('type') == 'mcq': x['a'] = x['opts'][x['a']]; x.pop('opts')  # distractor choice alone is not a change
+    if x.get('type') == 'classify': x['groups'] = sorted([(g['name'], sorted(g['items'])) for g in x['groups']])
+    if x.get('type') == 'match': x['pairs'] = sorted(map(tuple, x['pairs']))
+    return json.dumps(x, sort_keys=True, ensure_ascii=False)
+def _norm(d):
+    return (d['units'], sorted(_nq(q) for q in d['questions']), [(e['id'], e['title'], sorted(_nq(q) for q in e['questions'])) for e in d.get('exams', [])])
+
 def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
     """units: list of (unit_id, unit_name, [questions]); exams: list of (exam_id, title, minutes, [questions])."""
     qs, us, seen = [], [], set()
@@ -80,7 +89,16 @@ def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
         ex.append({'id': eid, 'title': title, 'minutes': minutes, 'questions': eq})
     d = {'stage': stage, 'subject': subject, 'version': version, 'units': us, 'questions': qs, 'exams': ex}
     os.makedirs(os.path.join(OUT, f's{stage}'), exist_ok=True)
-    with open(os.path.join(OUT, f's{stage}', f'{subject}.json'), 'w', encoding='utf8') as f:
+    path = os.path.join(OUT, f's{stage}', f'{subject}.json')
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path, encoding='utf8'))
+            if _norm(old) == _norm(d):
+                print(f's{stage}/{subject}: unchanged ({len(old["questions"])} questions)')
+                return old
+        except Exception:
+            pass
+    with open(path, 'w', encoding='utf8') as f:
         json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
     print(f's{stage}/{subject}: {len(qs)} questions, {len(us)} units, {len(ex)} exams')
     return d

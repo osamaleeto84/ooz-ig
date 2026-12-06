@@ -188,4 +188,4 @@ def units(stage):
     return [('safety', 'Staying safe online', SF), ('citizen', 'Digital citizenship and wellbeing', CZ), ('info', 'Finding and judging information', IN), ('tools', 'Devices, tools and files', TL), ('comm', 'Communication and collaboration', CM)]
 
 if __name__ == '__main__':
-    for st in range(1, 7): build(st, 'digital', f'd{st}', units(st))
+    for st in range(1, 10): build(st, 'digital', f'd{st}', units(st))
