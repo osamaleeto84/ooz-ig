@@ -1,7 +1,7 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
@@ -221,9 +221,25 @@ function stopTimers() { while (timers.length) clearInterval(timers.pop()); }
 const top = (title, backable = true, extra = '') => `<div class="top">${backable ? `<button class="ib" data-a="back" aria-label="Back">${svg('back', 2.4).replace('<svg', '<svg class="flip"')}</button>` : ''}<h2>${esc(title)}</h2>${extra}</div>`;
 ACT.back = () => { if (!back()) go('home', {}, { reset: true }); };
 const nav = on => `<nav class="nav">${[['home', 'home'], ['subjects', 'book'], ['progress', 'chart'], ['account', 'user']].map(([n, i]) => `<button data-a="nav" data-v="${n}" class="${on === n ? 'on' : ''}" aria-label="${esc(t(n))}">${svg(i, on === n ? 2.2 : 2)}</button>`).join('')}</nav>`;
-ACT.nav = v => go(v === 'subjects' ? 'home' : v, v === 'subjects' ? { focus: 'subjects' } : {}, { reset: true });
-
+ACT.nav = v => go(v, {}, { reset: true });
 const SCREENS = {}, AFTER = {};
+// ---------- subjects tab ----------
+SCREENS.subjects = () => {
+  if (!S.board || !S.stage) { cur = { name: 'welcome', args: {} }; return SCREENS.welcome(); }
+  const st = S.stage, subs = subsOf();
+  const ready = subs.filter(s => S.counts[bkey(st, s)]).length;
+  return `${top(t('subjects'), false, `<button class="chip gold" data-a="changeStage">${esc(CUR.BOARDS[S.board].short)} · ${esc(stageLabel(st))}</button>`)}
+  <div class="scroll"><div class="muted" style="padding:10px 20px 0;font-size:12.5px;font-weight:700">${esc(t('nSubjects', { n: ready }))}</div>
+   <div class="list">${subs.map(s => {
+     const c = S.counts[bkey(st, s)], col = SUBC[s] || '#E3C07A';
+     if (!c) return `<div class="li" style="opacity:.55;cursor:default"><span class="rg" style="background:rgba(255,255,255,.06);color:${col}"><span>${svg(s)}</span></span><span class="tx"><b>${esc(subName(s))}</b><em>${esc(t('notReady'))}</em></span></div>`;
+     const p = subjectPct(st, s), n = (coreOnly(st) && c.qc != null ? c.qc : c.questions);
+     return `<button class="li" data-a="openSub" data-v="${s}"><span class="rg" style="background:conic-gradient(${col} ${p * 3.6}deg,rgba(255,255,255,.1) 0);color:${col}"><span style="background:var(--bg2,#0d2a26);border-radius:50%;width:40px;height:40px;display:grid;place-items:center">${svg(s)}</span></span>
+       <span class="tx"><small>${c.units.length} ${esc(t('units'))} · ${esc(t('nq', { n }))}</small><b>${esc(subName(s))}</b></span><span class="ltr" style="font-weight:800;color:${col}">${p}%</span>${svg('chev', 2.4)}</button>`;
+   }).join('')}</div>
+  </div>${nav('subjects')}`;
+};
+
 
 // ---------- welcome ----------
 SCREENS.welcome = () => `
