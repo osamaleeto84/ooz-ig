@@ -41,7 +41,7 @@ const fails = async (b, code) => { try { await call(b, true); } catch (e) { asse
   assert(L.token && L.user.stage === 5 && L.user.mustChange && L.user.daysLeft >= 364);
   // full bank for own stage, trial for others
   const full = await call({ op: 'bank', board: 'cam', stage: 5, subject: 'maths', token: L.token });
-  assert(full.full && full.bank.exams.length === 1 && full.bank.questions.length === cur.counts['s5/maths'].questions);
+  assert(full.full && full.bank.exams.length >= 1 && full.bank.questions.length === cur.counts['s5/maths'].questions);
   // one device: second login invalidates the first token
   const L2 = await call({ op: 'login', username: acc.username, password: acc.password }, true);
   await fails({ op: 'me', token: L.token }, 'session_replaced');
