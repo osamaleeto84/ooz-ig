@@ -11,21 +11,38 @@ const SUBJECTS = {
   art:        { en: 'Art & Design',             ar: 'الفن والتصميم',           icon: 'art' },
   music:      { en: 'Music',                    ar: 'الموسيقى',               icon: 'music' },
   pe:         { en: 'Physical Education',       ar: 'التربية البدنية',         icon: 'pe' },
-  wellbeing:  { en: 'Wellbeing',                ar: 'الرفاهية والصحة النفسية',  icon: 'wellbeing' }
+  wellbeing:  { en: 'Wellbeing',                ar: 'الرفاهية والصحة النفسية',  icon: 'wellbeing' },
+  addmaths:   { en: 'Additional Mathematics',   ar: 'الرياضيات الإضافية',      icon: 'addmaths' },
+  physics:    { en: 'Physics',                  ar: 'الفيزياء',               icon: 'physics' },
+  chemistry:  { en: 'Chemistry',                ar: 'الكيمياء',               icon: 'chemistry' },
+  biology:    { en: 'Biology',                  ar: 'الأحياء',                icon: 'biology' },
+  ict:        { en: 'ICT',                      ar: 'تقنية المعلومات (ICT)',   icon: 'computing' },
+  cs:         { en: 'Computer Science',         ar: 'علوم الحاسوب',           icon: 'cs' },
+  business:   { en: 'Business Studies',         ar: 'إدارة الأعمال',          icon: 'business' },
+  economics:  { en: 'Economics',                ar: 'الاقتصاد',               icon: 'economics' },
+  accounting: { en: 'Accounting',               ar: 'المحاسبة',               icon: 'accounting' },
+  geography:  { en: 'Geography',                ar: 'الجغرافيا',              icon: 'global' }
 };
+const IGCSE_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'english', 'esl', 'ict', 'cs', 'business', 'economics', 'accounting', 'geography'];
 const BOARDS = {
   cam: { en: 'Cambridge International', ar: 'كامبريدج الدولية', short: 'Cambridge', stageWord: { en: 'Stage', ar: 'المرحلة' },
-    phases: [{ id: 'primary', en: 'Primary', ar: 'الابتدائية', stages: [1, 2, 3, 4, 5, 6] }, { id: 'lower', en: 'Lower Secondary', ar: 'الإعدادية', stages: [7, 8, 9] }],
+    phases: [{ id: 'primary', en: 'Primary', ar: 'الابتدائية', stages: [1, 2, 3, 4, 5, 6] }, { id: 'lower', en: 'Lower Secondary', ar: 'الإعدادية', stages: [7, 8, 9] },
+      { id: 'igcse', en: 'IGCSE', ar: 'IGCSE', stages: [10], label: { en: 'IGCSE', ar: 'IGCSE' }, subjects: IGCSE_SUBJECTS, tiers: true }],
     subjects: ['maths', 'english', 'esl', 'science', 'computing', 'digital', 'global', 'humanities', 'art', 'music', 'pe', 'wellbeing'] },
   edx: { en: 'Pearson Edexcel', ar: 'بيرسون إدكسل', short: 'Edexcel', stageWord: { en: 'Year', ar: 'السنة' },
-    phases: [{ id: 'primary', en: 'iPrimary', ar: 'iPrimary', stages: [1, 2, 3, 4, 5, 6] }, { id: 'lower', en: 'iLowerSecondary', ar: 'iLowerSecondary', stages: [7, 8, 9] }],
+    phases: [{ id: 'primary', en: 'iPrimary', ar: 'iPrimary', stages: [1, 2, 3, 4, 5, 6] }, { id: 'lower', en: 'iLowerSecondary', ar: 'iLowerSecondary', stages: [7, 8, 9] },
+      { id: 'igcse', en: 'International GCSE', ar: 'International GCSE', stages: [10], label: { en: 'International GCSE', ar: 'International GCSE' }, subjects: IGCSE_SUBJECTS, tiers: true }],
     subjects: ['maths', 'english', 'science', 'computing', 'global'],
-    rename: { global: { en: 'Global Citizenship', ar: 'المواطنة العالمية' } } }
+    rename: { global: { en: 'Global Citizenship', ar: 'المواطنة العالمية' }, addmaths: { en: 'Further Pure Mathematics', ar: 'الرياضيات البحتة الإضافية' }, english: { en: 'English Language', ar: 'اللغة الإنجليزية' } } }
 };
-const SOON = [{ en: 'IGCSE / International GCSE', ar: 'IGCSE' }, { en: 'O Level', ar: 'O Level' }, { en: 'AS & A Level', ar: 'AS و A Level' }];
-const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const SOON = [{ en: 'O Level', ar: 'O Level' }, { en: 'AS & A Level', ar: 'AS و A Level' }];
+const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const phaseOf = (b, st) => (BOARDS[b] || BOARDS.cam).phases.find(p => p.stages.includes(Number(st))) || null;
+const subjectsFor = (b, st) => { const p = phaseOf(b, st); return (p && p.subjects) || (BOARDS[b] || BOARDS.cam).subjects; };
+const hasTiers = (b, st) => { const p = phaseOf(b, st); return !!(p && p.tiers); };
+const stageName = (b, st, lang) => { const B = BOARDS[b] || BOARDS.cam, p = phaseOf(b, st); return p && p.label ? p.label[lang] || p.label.en : B.stageWord[lang] + ' ' + st; };
 const okBoard = b => Object.prototype.hasOwnProperty.call(BOARDS, b);
 const okStage = s => STAGES.includes(Number(s));
-const okSubject = (b, s) => okBoard(b) && BOARDS[b].subjects.includes(s);
-if (typeof module !== 'undefined') module.exports = { SUBJECTS, BOARDS, SOON, STAGES, okBoard, okStage, okSubject };
-if (typeof window !== 'undefined') window.IG_CURRICULUM = { SUBJECTS, BOARDS, SOON, STAGES };
+const okSubject = (b, s, st) => okBoard(b) && (st == null ? BOARDS[b].subjects.concat(IGCSE_SUBJECTS).includes(s) : subjectsFor(b, st).includes(s));
+if (typeof module !== 'undefined') module.exports = { SUBJECTS, BOARDS, SOON, STAGES, okBoard, okStage, okSubject, subjectsFor, hasTiers, stageName };
+if (typeof window !== 'undefined') window.IG_CURRICULUM = { SUBJECTS, BOARDS, SOON, STAGES, subjectsFor, hasTiers, stageName };

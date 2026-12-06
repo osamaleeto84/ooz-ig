@@ -95,12 +95,12 @@ const OPS = {
   },
   async bank(b) {
     const stage = Number(b.stage), subject = String(b.subject || ''), board = String(b.board || 'cam');
-    if (!C.okStage(stage) || !C.okSubject(board, subject)) throw err('bad_request', 400);
+    if (!C.okStage(stage) || !C.okSubject(board, subject, stage)) throw err('bad_request', 400);
     const bank = readBank(stage, subject);
     if (!bank) return { ready: false };
     let u = null;
     if (b.token) u = await session(b, false);
-    const full = !!(u && u.stage === stage && new Date(u.expires_at) >= now() && C.okSubject(u.board, subject));
+    const full = !!(u && u.stage === stage && new Date(u.expires_at) >= now() && C.okSubject(u.board, subject, stage));
     if (full) return { ready: true, full: true, bank };
     let s = DEFAULTS;
     try { s = await settings(); } catch (e) { console.error('settings', e.message); }
