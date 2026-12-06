@@ -53,8 +53,13 @@ def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
     """units: list of (unit_id, unit_name, [questions]); exams: list of (exam_id, title, minutes, [questions])."""
     qs, us, seen = [], [], set()
     n = 0
+    try:
+        import more
+    except ImportError:
+        more = None
     for uid, name, items in units:
         us.append({'id': uid, 'name': name})
+        if more: items = list(items) + more.extra(subject, stage, uid)
         for x in items:
             check(x)
             key = (x['type'], x['q'], json.dumps(x.get('opts')))
@@ -62,6 +67,11 @@ def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
             seen.add(key)
             n += 1
             qs.append({'id': f'{prefix}{n:04d}', 'unit': uid, **x})
+    try:
+        import papers as _pp
+        exams = list(exams) + _pp.papers(subject, stage, qs)
+    except ImportError:
+        pass
     ex = []
     for eid, title, minutes, items in exams:
         eq = []
