@@ -1,0 +1,8 @@
+node_modules/
+server/tests/shots/
+*.apk
+*.exe
+key/
+*.pem
+.env*
+.vercel
