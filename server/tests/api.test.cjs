@@ -20,7 +20,7 @@ const fails = async (b, code) => { try { await call(b, true); } catch (e) { asse
   assert(t.bank.questions.length > 10 && t.bank.questions.every(x => x.unit === 'place'));
   assert.strictEqual(t.bank.exams.length, 0);
   assert(t.locked.units.includes('frac'));
-  const none = await call({ op: 'bank', board: 'cam', stage: 3, subject: 'maths' });
+  const none = await call({ op: 'bank', board: 'cam', stage: 7, subject: 'maths' });
   assert.strictEqual(none.ready, false);
   await fails({ op: 'bank', board: 'edx', stage: 5, subject: 'music' }, 'bad_request');
   // request -> approve -> login
