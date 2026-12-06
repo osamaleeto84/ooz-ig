@@ -17,10 +17,20 @@ async function api(op, body = {}) {
   let r; try { r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, adminKey: KEY, ...body }) }); }
   catch (e) { throw Object.assign(new Error('net'), { code: 'net' }); }
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) { const e = Object.assign(new Error(j.error), { code: j.error }); if (e.code === 'bad_admin_key') { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); } throw e; }
+  if (!j.ok) { const e = Object.assign(new Error(j.error), { code: j.error, detail: j.detail || '' }); if (e.code === 'bad_admin_key') { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); } throw e; }
   return j;
 }
-const fail = e => toast(ERR[e.code] || 'حدث خطأ: ' + (e.code || ''));
+function hint(d) {
+  if (/connection string|DATABASE_URL|environment variable/i.test(d)) return 'رابط قاعدة البيانات DATABASE_URL غير موجود في Vercel، أو أُضيف بعد آخر نشر (أعد النشر Redeploy).';
+  if (/password authentication|authentication failed|role .* does not exist/i.test(d)) return 'رابط قاعدة البيانات DATABASE_URL فيه اسم مستخدم أو كلمة مرور خاطئة. انسخه من جديد من Neon.';
+  if (/ENOTFOUND|getaddrinfo|fetch failed|endpoint .* (not found|disabled)|could not find/i.test(d)) return 'لم يصل الخادم إلى Neon. تأكد أن الرابط منسوخ كاملاً وأن المشروع في Neon غير موقوف.';
+  return '';
+}
+const fail = e => {
+  if (ERR[e.code]) return toast(ERR[e.code]);
+  if (e.detail) { const h = hint(e.detail); modal(`<h3>حدث خطأ في الخادم</h3>${h ? `<p style="line-height:1.7">${esc(h)}</p>` : ''}<label>التفاصيل</label><div class="cred" style="font:500 13px Manrope,monospace;text-align:left;word-break:break-word">${esc(e.detail)}</div><div class="acts"><button class="btn g" data-close>إغلاق</button></div>`); return; }
+  toast('حدث خطأ: ' + (e.code || ''));
+};
 function wa(phone, text) { const p = String(phone || '').replace(/[^\d]/g, ''); if (!p) { toast('لا يوجد رقم واتساب'); return; } N.openUrl('https://wa.me/' + p + '?text=' + encodeURIComponent(text)); }
 function credMsg(c) {
   return `مرحباً ${c.name}،\nتم تفعيل حسابك في Ooz IG 🎉\n\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}\n\nستُطلب منك كلمة مرور جديدة بعد أول دخول.\n\nHello ${c.name}, your Ooz IG account is active.\nUsername: ${c.username}\nPassword: ${c.password}\nYou will be asked to choose a new password after signing in.`;
