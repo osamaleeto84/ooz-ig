@@ -1,10 +1,10 @@
 {
   "name": "ooz-ig",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Ooz IG — question banks for Cambridge and Edexcel learners (API + web app + admin)",
   "scripts": {
-    "test": "node tests/api.test.cjs",
+    "test": "node tests/api.test.cjs && node tests/nodb.test.cjs",
     "test:ui": "node tests/ui.test.cjs && node tests/admin.test.cjs",
     "dev": "node tests/dev-server.cjs 8787"
   },
