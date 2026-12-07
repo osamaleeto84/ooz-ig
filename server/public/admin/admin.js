@@ -52,7 +52,7 @@ function showCred(c, contact) {
   });
 }
 const stageOptions = (b, s) => `<select class="inp" data-f="board">${Object.entries(CUR.BOARDS).map(([id, x]) => `<option value="${id}" ${id === b ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select>`
-  + `<select class="inp" data-f="stage" style="margin-top:8px">${CUR.STAGES.map(n => `<option value="${n}" ${n === Number(s) ? 'selected' : ''}>${n === 10 ? 'IGCSE' : n}</option>`).join('')}</select>`;
+  + `<select class="inp" data-f="stage" style="margin-top:8px">${CUR.STAGES.map(n => `<option value="${n}" ${n === Number(s) ? 'selected' : ''}>${n >= 10 ? esc(CUR.stageName('cam', n, 'en')) : n}</option>`).join('')}</select>`;
 
 // ---------- screens ----------
 function loginView() {
