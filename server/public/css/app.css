@@ -13,8 +13,7 @@ body{-webkit-user-select:none;user-select:none}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 a{color:var(--gold)}
-#app{max-width:520px;margin:0 auto;height:100%;position:relative;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,var(--teal) 0%,var(--deep) 48%,var(--ink) 100%)}
-@media(min-width:560px){#app{box-shadow:0 0 80px -10px rgba(0,0,0,.8)}}
+#app{width:calc(var(--vw,100vw) / var(--z,1));height:calc(var(--vh,100dvh) / var(--z,1));zoom:var(--z,1);margin:0;position:relative;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,var(--teal) 0%,var(--deep) 48%,var(--ink) 100%)}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;animation:scrIn .45s cubic-bezier(.2,.8,.2,1)}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(110px + var(--sa-b))}
 .scroll.nonav{padding-bottom:calc(30px + var(--sa-b))}
@@ -290,3 +289,20 @@ select.inp option{background:#0B2725;color:var(--ivory)}
 .spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(227,192,122,.25);border-top-color:var(--gold);animation:spinRing 1s linear infinite;margin:40px auto}
 @keyframes spinRing2{to{transform:rotate(360deg)}}
 .spinner{animation:spinRing2 .9s linear infinite}
+
+/* ---------- wide screens (tablets, landscape phones, computers): use the whole width ---------- */
+.wide .scroll,.wide .top{padding-inline:max(0px,calc((100% - 1100px) / 2))}
+.wide .subs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.wide .stg{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.wide .nav{left:50%;right:auto;width:min(560px,calc(100% - 28px));transform:translateX(-50%)}
+.wide .modal-bg{align-items:center;justify-content:center}
+.wide .modal{width:min(640px,calc(100% - 40px));border-radius:28px;border:1px solid rgba(227,192,122,.35)}
+.wide .sheet{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%)}
+.wide #qscroll{padding-inline:max(0px,calc((100% - 860px) / 2))}
+.wide .ans.mcq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wide .cont{height:200px}
+.xwide .subs{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.short .cont{height:150px}
+.short .nav{height:54px;bottom:calc(8px + var(--sa-b));border-radius:20px}
+.short .nav button{height:40px}
+.short .scroll{padding-bottom:calc(76px + var(--sa-b))}
