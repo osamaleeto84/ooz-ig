@@ -13,6 +13,7 @@ const W = window.OozWatch ? OozWatch.make({ key: 'igadm', icon: '../img/icon-192
   items: [{ path: 'pending', title: 'طلب حساب جديد — Ooz IG', text: 'لديك {n} طلب بانتظار الموافقة' }, { path: 'reports', title: 'بلاغ جديد — Ooz IG', text: 'عدد البلاغات المفتوحة: {n}' }],
   request: () => KEY ? { url: API, body: JSON.stringify({ op: 'aStats', adminKey: KEY }) } : null }) : null;
 const fmt = d => d ? new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+const priceTxt = st => { const p = settings && ((settings.prices || {})[st] || settings.price); return p ? (p.ar || p.en || '') : ''; };
 const stageTxt = (b, s) => (CUR.BOARDS[b] ? CUR.BOARDS[b].short : b) + ' · ' + (CUR.stageName ? CUR.stageName(b, s, 'en') : 'Stage ' + s);
 const ERR = { bad_admin_key: 'مفتاح الإدارة غير صحيح', admin_not_configured: 'لم يُضبط ADMIN_KEY على الخادم', net: 'لا يوجد اتصال بالإنترنت', not_found: 'غير موجود (ربما تمت معالجته)', bad_request: 'بيانات غير صحيحة' };
 let tt = 0; const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); };
@@ -75,7 +76,7 @@ function requests() {
   if (!list) return seg + '<div class="empty">جارٍ التحميل…</div>';
   if (!list.length) return seg + '<div class="empty">لا توجد طلبات.</div>';
   return seg + list.map(r => `<div class="card item" data-id="${r.id}"><div class="main"><h3>${esc(r.name)}</h3>
-    <div class="meta"><span class="ltr">${esc(r.contact)}</span>${r.email ? ' · <span class="ltr">' + esc(r.email) + '</span>' : ''}${r.country ? ' · ' + esc(r.country) : ''}<br>${esc(stageTxt(r.board, r.stage))} · ${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ''}${r.note ? '<br>السبب: ' + esc(r.note) : ''}</div></div>
+    <div class="meta"><span class="ltr">${esc(r.contact)}</span>${r.email ? ' · <span class="ltr">' + esc(r.email) + '</span>' : ''}${r.country ? ' · ' + esc(r.country) : ''}<br>${esc(stageTxt(r.board, r.stage))}${priceTxt(r.stage) ? ' · السعر: ' + esc(priceTxt(r.stage)) : ''} · ${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ''}${r.note ? '<br>السبب: ' + esc(r.note) : ''}</div></div>
     ${st === 'pending' ? `<div class="acts"><button class="btn s" data-act="approve">قبول وإنشاء حساب</button><button class="btn s g" data-act="waAsk">واتساب</button><button class="btn s r" data-act="reject">رفض</button></div>` : `<div class="acts"><button class="btn s g" data-act="waAsk">واتساب</button></div>`}</div>`).join('');
 }
 function users() {
@@ -101,7 +102,10 @@ function settingsView() {
   const s = settings; if (!s) return '<div class="empty">جارٍ التحميل…</div>';
   return `<div class="card"><h3 style="margin:0">الاشتراك والدفع</h3>
     <label>رقم واتساب (مع رمز الدولة)</label><input class="inp ltr" id="s-wa" value="${esc(s.whatsapp)}" placeholder="201553483027">
-    <div class="row"><div><label>السعر بالعربية</label><input class="inp" id="s-par" value="${esc(s.price.ar)}" placeholder="مثال: 60 دولاراً في السنة"></div><div><label>Price (English)</label><input class="inp ltr" id="s-pen" value="${esc(s.price.en)}" placeholder="e.g. $60 per year"></div></div>
+    <div class="row"><div><label>السعر العام بالعربية</label><input class="inp" id="s-par" value="${esc(s.price.ar)}" placeholder="مثال: 60 دولاراً في السنة"></div><div><label>General price (English)</label><input class="inp ltr" id="s-pen" value="${esc(s.price.en)}" placeholder="e.g. $60 per year"></div></div>
+    <details class="prices"${Object.keys(s.prices || {}).length ? ' open' : ''}><summary>سعر لكل مرحلة <span class="meta">(اتركه فارغاً ليُستخدم السعر العام)</span></summary>
+    ${CUR.STAGES.map(n => { const p = (s.prices || {})[n] || {}; return `<div class="row prow"><div><label>${esc(CUR.stageName('cam', n, 'en'))}</label><input class="inp" id="s-p${n}-ar" value="${esc(p.ar || '')}" placeholder="${esc(s.price.ar || 'بالعربية')}"></div><div><label class="ltr" style="visibility:hidden">.</label><input class="inp ltr" id="s-p${n}-en" value="${esc(p.en || '')}" placeholder="${esc(s.price.en || 'English')}"></div></div>`; }).join('')}
+    </details>
     <div class="row"><div><label>طريقة الدفع بالعربية</label><textarea class="inp" id="s-iar">${esc(s.payInfo.ar)}</textarea></div><div><label>How to pay (English)</label><textarea class="inp ltr" id="s-ien">${esc(s.payInfo.en)}</textarea></div></div>
     <div class="row"><div><label>عدد الوحدات المجانية في كل مادة</label><input class="inp" id="s-free" type="number" min="0" max="5" value="${esc(s.freeUnits)}"></div><div><label>مدة الاشتراك (بالسنوات)</label><input class="inp" id="s-years" type="number" step="0.5" min="0.5" max="5" value="${esc(s.years)}"></div></div></div>
    <div class="card"><h3 style="margin:0">الإصدارات والتحميل</h3>
@@ -181,7 +185,7 @@ function newUser() {
 async function saveSettings() {
   const v = id => app.querySelector('#' + id).value;
   try {
-    const r = await api('aSaveSettings', { settings: { whatsapp: v('s-wa'), price: { ar: v('s-par'), en: v('s-pen') }, payInfo: { ar: v('s-iar'), en: v('s-ien') }, freeUnits: Number(v('s-free')), years: Number(v('s-years')), latest: v('s-latest'), minVersion: v('s-min'), downloads: { android: v('s-dla'), windows: v('s-dlw') } } });
+    const r = await api('aSaveSettings', { settings: { whatsapp: v('s-wa'), price: { ar: v('s-par'), en: v('s-pen') }, prices: Object.fromEntries(CUR.STAGES.map(n => [n, { ar: v('s-p' + n + '-ar'), en: v('s-p' + n + '-en') }])), payInfo: { ar: v('s-iar'), en: v('s-ien') }, freeUnits: Number(v('s-free')), years: Number(v('s-years')), latest: v('s-latest'), minVersion: v('s-min'), downloads: { android: v('s-dla'), windows: v('s-dlw') } } });
     settings = r.settings; toast('تم حفظ الإعدادات'); render();
   } catch (e) { fail(e); }
 }
