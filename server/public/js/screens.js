@@ -111,13 +111,13 @@ SCREENS.request = a => {
   const B = window.IG_CURRICULUM.BOARDS, board = a.board || S.board || 'cam', stage = a.stage || S.stage || 1;
   a.board = board; a.stage = stage;
   return `${A.top(t('reqTitle'))}<div class="scroll nonav"><div class="pad">
-   ${S.cfg.price && S.cfg.price[S.lang] ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))}: ${esc(S.cfg.price[S.lang])}</span></div>` : ''}
+   ${A.priceFor(stage) ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): ${esc(A.priceFor(stage))}</span></div>` : ''}
    <label class="lbl" for="rn">${esc(t('fullName'))}</label><input class="inp" id="rn" placeholder="${esc(t('fullNameP'))}" value="${esc(a.name || '')}" autocomplete="name">
    <label class="lbl" for="rc">${esc(t('whatsapp'))}</label><input class="inp ltr" id="rc" inputmode="tel" placeholder="${esc(t('whatsappP'))}" value="${esc(a.contact || '')}" autocomplete="tel">
    <label class="lbl" for="re">${esc(t('email'))}</label><input class="inp ltr" id="re" inputmode="email" value="${esc(a.email || '')}" autocomplete="email">
    <label class="lbl" for="rco">${esc(t('country'))}</label><input class="inp" id="rco" value="${esc(a.country || '')}" autocomplete="country-name">
    <label class="lbl">${esc(t('board'))}</label><div class="seg">${Object.entries(B).map(([id, b]) => `<button class="${board === id ? 'on' : ''}" data-a="rBoard" data-v="${id}">${esc(b.short)}</button>`).join('')}</div>
-   <label class="lbl">${esc(t('stage'))}</label><div class="seg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="rStage" data-v="${n}" style="min-width:44px">${n}</button>`).join('')}</div>
+   <label class="lbl">${esc(t('stage'))}</label><div class="seg">${window.IG_CURRICULUM.STAGES.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="rStage" data-v="${n}" style="min-width:44px">${n <= 9 ? n : esc(window.IG_CURRICULUM.stageName(board, n, S.lang))}</button>`).join('')}</div>
    <div style="margin-top:22px"><button class="btn" data-a="sendReq">${esc(t('sendReq'))}</button></div></div></div>`;
 };
 function keepForm() { const a = A.cur.args; a.name = document.getElementById('rn').value; a.contact = document.getElementById('rc').value; a.email = document.getElementById('re').value; a.country = document.getElementById('rco').value; }
@@ -129,7 +129,7 @@ ACT.sendReq = async () => {
   if (!/^\+?\d{7,15}$/.test(a.contact.replace(/[\s\-()]/g, ''))) { A.toast(t('contactErr')); return; }
   try {
     const r = await A.api('requestAccount', { name: a.name, contact: a.contact.replace(/[\s\-()]/g, ''), email: a.email, country: a.country, board: a.board, stage: a.stage });
-    S.reqCode = r.code; LS.set('reqCode', r.code); LS.set('reqName', a.name);
+    S.reqCode = r.code; LS.set('reqCode', r.code); LS.set('reqName', a.name); LS.set('reqStage', a.stage);
     A.go('status', { fresh: true }, { replace: true });
   } catch (e) { A.toast(t(e.code === 'name' ? 'nameErr' : e.code === 'contact' ? 'contactErr' : e.code === 'email' ? 'emailErr' : e.code === 'too_many' ? 'tooMany' : e.code === 'net' ? 'netErr' : 'err')); }
 };
@@ -142,7 +142,7 @@ SCREENS.status = a => {
    ${a.fresh ? `<p class="muted" style="text-align:center;font-size:13.5px;line-height:1.6">${esc(t('reqSentP'))}</p>` : ''}
    <label class="lbl">${esc(t('yourCode'))}</label><div class="code-box">${esc(code || '')}</div>
    <div class="row" style="margin-top:8px"><button class="btn ghost" data-a="copyCode">${svg('copy')} ${esc(t('copy'))}</button></div>
-   ${S.cfg.price && S.cfg.price[S.lang] ? `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="kv"><span>${esc(t('price'))}</span><b>${esc(S.cfg.price[S.lang])}</b></div>${S.cfg.payInfo && S.cfg.payInfo[S.lang] ? `<div style="padding:10px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line"><span class="muted">${esc(t('payHow'))}:</span><br>${esc(S.cfg.payInfo[S.lang])}</div>` : ''}</div>` : ''}
+   ${A.priceFor(LS.get('reqStage', S.stage)) ? `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="kv"><span>${esc(t('price'))}</span><b>${esc(A.priceFor(LS.get('reqStage', S.stage)))}</b></div>${S.cfg.payInfo && S.cfg.payInfo[S.lang] ? `<div style="padding:10px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line"><span class="muted">${esc(t('payHow'))}:</span><br>${esc(S.cfg.payInfo[S.lang])}</div>` : ''}</div>` : ''}
    ${st ? `<div class="banner ${st === 'approved' ? 'gold' : st === 'rejected' || st === 'missing' ? 'warn' : 'gold'}" style="margin:14px 0 0;width:100%"><span>${esc(msg)}</span></div>` : ''}
    <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
     ${st === 'approved' ? `<button class="btn" data-a="toLogin">${esc(t('signIn'))}</button>` : `<button class="btn wa" data-a="waReq">${svg('wa')} ${esc(t('sendWa'))}</button>`}

@@ -1,7 +1,7 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
@@ -356,10 +356,12 @@ AFTER.home = () => {
 ACT.openSub = v => { if (!S.counts[bkey(S.stage, v)]) { toast(t('comingSoonSubj')); return; } go('subject', { sub: v, tab: 'units' }); };
 ACT.openUnit = v => { const [sub, unit] = v.split('|'); startQuiz({ sub, mode: 'unit', unit }); };
 ACT.upsell = () => upsell();
+// the price for a stage (set per stage in the admin app), else the general price
+function priceFor(stage) { const p = (S.cfg.prices || {})[stage]; return (p && (p[S.lang] || p.en || p.ar)) || (S.cfg.price && S.cfg.price[S.lang]) || ''; }
 ACT.renew = () => waLink(t('waRenew', { u: S.user ? S.user.username : '' }));
 function upsell() {
   modal(`<img class="pose" src="${IMG('reading')}" alt=""><h3>${esc(t('lockedT'))}</h3><p>${esc(t('lockedP'))}</p>
-    ${S.cfg.price && S.cfg.price[S.lang] ? `<p style="color:var(--gold1);font-weight:700">${esc(S.cfg.price[S.lang])}</p>` : ''}
+    ${priceFor(S.stage) ? `<p style="color:var(--gold1);font-weight:700">${esc(priceFor(S.stage))}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:10px"><button class="btn" data-m="req">${esc(t('requestAcc'))}</button>
     <button class="btn ghost" data-m="login">${esc(t('haveAccount'))}</button><button class="btn ghost" data-m="x">${esc(t('later'))}</button></div>`,
     { req: () => go('request'), login: () => go('login') });
@@ -426,7 +428,7 @@ ACT.mix = () => startQuiz({ sub: cur.args.sub, mode: 'mix' });
 ACT.exam = v => startQuiz({ sub: cur.args.sub, mode: 'exam', exam: v });
 ACT.mistakes = () => startQuiz({ sub: cur.args.sub, mode: 'mistakes' });
 
-window.IGApp = { S, LS, t, esc, nl, svg, IMG, api, go, back, render, modal, closeModal, toast, waLink, banks, getBank, record, shuffle, SCREENS, AFTER, ACT, timers, stopTimers, top, nav, upsell, isFull,
+window.IGApp = { priceFor, S, LS, t, esc, nl, svg, IMG, api, go, back, render, modal, closeModal, toast, waLink, banks, getBank, record, shuffle, SCREENS, AFTER, ACT, timers, stopTimers, top, nav, upsell, isFull,
   get P() { return P; }, set P(v) { P = v; }, saveProgress, streak, subName, stageLabel, bkey, unitPct, subjectPct, loadProgress, pullProgress, refreshConfig, VERSION, FIRE, PLAY, IC, SUBC, signedOut, applyLang, get cur() { return cur; } };
 function startQuiz(o) { window.IGQuiz.start(o); }
 
