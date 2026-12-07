@@ -1,11 +1,26 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
 const app = document.getElementById('app');
+
+// ---------- fit any screen: phones as designed; tablets and computers scale the layout up and use the extra width ----------
+(function fit() {
+  const de = document.documentElement, canZoom = window.CSS && CSS.supports && CSS.supports('zoom', '1');
+  const apply = () => {
+    const vw = de.clientWidth || innerWidth, vh = innerHeight;
+    let z = canZoom ? Math.max(1, Math.min(vw / 480, vh / 780, 1.7)) : 1;
+    z = Math.round(z * 100) / 100;
+    de.style.setProperty('--z', z); de.style.setProperty('--vw', vw + 'px'); de.style.setProperty('--vh', vh + 'px');
+    const lw = vw / z;
+    de.classList.toggle('wide', lw >= 680); de.classList.toggle('xwide', lw >= 1000); de.classList.toggle('short', vh / z < 560);
+  };
+  apply(); addEventListener('resize', apply); addEventListener('orientationchange', () => setTimeout(apply, 200));
+  if (window.visualViewport) visualViewport.addEventListener('resize', apply);
+})();
 
 // ---------- storage ----------
 const LS = {
@@ -68,6 +83,10 @@ const IC = {
   accounting: 'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h6'
 };
 IC.ict = IC.computing; IC.geography = IC.global;
+Object.assign(IC, { arabic: 'M4 5h16v11H9l-5 4zM9 9.5c1 2 5 2 6 0M12 12.5h.01', french: 'M12 3L7 21M12 3l5 18M8.6 15h6.8M10 9h4', history: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9',
+  envman: 'M5 19C5 10 11 5 20 5c0 9-5 15-14 15zM5 19l8-8', islamic: 'M14 4a8 8 0 1 0 6 12.5A6.5 6.5 0 0 1 14 4zM18 6l.7 1.6 1.8.2-1.3 1.2.4 1.8-1.6-.9-1.6.9.4-1.8-1.3-1.2 1.8-.2z',
+  sociology: 'M8 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM16 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0' });
+IC.combined = IC.science; IC.furthermaths = IC.addmaths;
 const SUBC = { addmaths: '#F3D697', physics: '#A9B7FF', chemistry: '#9FE0D4', biology: '#9BE38A', ict: '#A9B7FF', cs: '#C9A7FF', business: '#FFB36B', economics: '#E3C07A', accounting: '#7FD3C4', geography: '#7FD3C4', maths: '#E3C07A', english: '#7FD3C4', esl: '#9FE0D4', science: '#FFB36B', computing: '#A9B7FF', digital: '#E3C07A', global: '#7FD3C4', humanities: '#F3D697', art: '#FF9FB0', music: '#C9A7FF', pe: '#FFB36B', wellbeing: '#9FE0B0' };
 const svg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k] || ''}"/></svg>`;
 const fillSvg = d => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -274,7 +293,7 @@ SCREENS.choose = a => {
     ${Object.entries(CUR.BOARDS).map(([id, b]) => `<button class="bd ${board === id ? 'on' : ''}" data-a="pickBoard" data-v="${id}"><span class="mono">${b.short[0]}</span><span style="flex:1"><b>${esc(b[S.lang])}</b><small class="ltr">${esc(t('boardSub')[id])}</small></span><span class="dot"></span></button>`).join('')}
     <div class="bd soon"><span class="mono">O</span><span style="flex:1"><b>Oxford AQA</b><small>International GCSE · AS &amp; A Level — ${esc(t('soon'))}</small></span></div>
    </div>
-   ${B.phases.map(ph => `<div class="phase">${esc(ph[S.lang])}</div><div class="stg" style="padding-top:8px">${ph.stages.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="pickStage" data-v="${n}"${ph.label ? ' style="grid-column:1/-1"' : ''}>${ph.label ? esc(ph.label[S.lang]) : n}</button>`).join('')}</div>`).join('')}
+   ${B.phases.map(ph => `<div class="phase">${esc(ph[S.lang])}</div><div class="stg" style="padding-top:8px">${ph.stages.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="pickStage" data-v="${n}"${ph.label || ph.labels ? ' style="grid-column:1/-1"' : ''}>${ph.labels ? esc(ph.labels[n][S.lang]) : ph.label ? esc(ph.label[S.lang]) : n}</button>`).join('')}</div>`).join('')}
    <div class="chips">${CUR.SOON.map(x => `<span class="chip lock">${esc(x[S.lang])} · ${esc(t('soon'))}</span>`).join('')}</div>
    <div class="pad" style="padding-top:22px"><button class="btn" data-a="chosen" ${stage ? '' : 'disabled'}>${esc(t('continue'))}${stage ? ' · ' + esc(B.short + ' · ' + stageLabel(stage, board)) : ''}</button></div>
   </div>`;

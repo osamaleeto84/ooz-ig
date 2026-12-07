@@ -10,9 +10,17 @@ const norm = s => String(s == null ? '' : s).normalize('NFKC').toLowerCase().rep
   .replace(/\s+/g, ' ').replace(/^[\s"']+|[\s"'.!?;:]+$/g, '').trim();
 const numish = s => norm(s).replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+/g, '');
 const same = (a, b) => norm(a) === norm(b) || numish(a) === numish(b);
+function fmtNum(a) {
+  const v = Number(a); if (!isFinite(v) || v === 0) return String(a);
+  const m = Math.abs(v);
+  if (m >= 1e6 || m < 1e-3) { const [c, e] = v.toExponential(2).split('e'); return `${Number(c)} × 10^${Number(e)}`; }
+  return String(Number(v.toPrecision(6)));
+}
 function parseNum(s) {
   let x = String(s || '').trim().replace(/[−–]/g, '-').replace(/,/g, '').replace(/\s+/g, '');
-  x = x.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  x = x.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.');
+  x = x.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d) ? String('⁻⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d) - 1) : '-');
+  x = x.replace(/[×xX*]10\^?\(?(-?\d+)\)?$/, 'e$1').replace(/e\+/i, 'e');  // 3.2×10^-7, 3.2x10-7, 3.2e+7
   const f = x.match(/^(-?\d+)\/(\d+)$/); if (f) return Number(f[1]) / Number(f[2]);
   if (!/^-?\d*\.?\d+(e-?\d+)?$/i.test(x)) return NaN;
   return Number(x);
@@ -59,8 +67,8 @@ SCREENS.quiz = a => {
     ${run.deadline ? `<span class="timer" id="timer">${svg('clock', 2.4)}<span></span></span>` : ''}</div>`;
   const typeLbl = q.type === 'tf' ? t('tf') : '';
   const card = `<div class="qwrap"><div class="qcard" key="${esc(q.id)}"><div class="qh"><span>${esc(t('question', { a: run.i + 1, b: n }))}</span><span style="color:var(--dim)">${esc(marks > 1 ? t('marks', { n: marks }) : t('mark', { n: 1 }))}</span></div>
-    ${q.type === 'fill' ? `<div class="qq q-text fillq">${fillHtml(q, s)}</div>` : `<p class="qq q-text">${nl(q.q)}</p>`}${typeLbl ? `<div class="muted" style="margin-top:8px;font-size:12px;font-weight:700">${esc(typeLbl)}</div>` : ''}</div></div>`;
-  return `${head}<div class="scroll nonav" id="qscroll" style="padding-bottom:180px">${card}<div class="ans ${q.type === 'mcq' && q.opts.every(o => String(o).length < 16) ? 'grid2' : ''}">${answerHtml(q, s)}</div>
+    ${q.type === 'fill' ? `<div class="qq q-text fillq" dir="auto">${fillHtml(q, s)}</div>` : `<p class="qq q-text" dir="auto">${nl(q.q)}</p>`}${typeLbl ? `<div class="muted" style="margin-top:8px;font-size:12px;font-weight:700">${esc(typeLbl)}</div>` : ''}</div></div>`;
+  return `${head}<div class="scroll nonav" id="qscroll" style="padding-bottom:180px">${card}<div class="ans ${q.type === 'mcq' ? 'mcq' : ''} ${q.type === 'mcq' && q.opts.every(o => String(o).length < 16) ? 'grid2' : ''}">${answerHtml(q, s)}</div>
     ${!s.checked && ['mcq', 'tf', 'num', 'short'].includes(q.type) ? `<div class="idle-bird"><img src="${IMG('thinking')}" alt=""></div>` : ''}
     <div style="text-align:center;padding-top:14px"><button class="muted" style="font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px" data-a="report">${svg('flag').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${esc(t('report'))}</button></div></div>
     ${s.checked ? feedback(run, q, s) : `<div class="qfoot"><button class="btn" data-a="check" ${ready(q, s) ? '' : 'disabled'}>${esc(t('check'))}</button></div>`}`;
@@ -94,7 +102,7 @@ function answerHtml(q, s) {
     case 'mcq': return s.order.map((oi, k) => {
       let cls = s.pick === oi ? 'sel' : '';
       if (c) cls = oi === q.a ? 'ok' : s.pick === oi ? 'no' : 'dim';
-      return `<button class="op ${cls}" data-a="pick" data-v="${oi}" ${c ? 'disabled' : ''}><span class="k">${KEYS[k]}</span><span>${esc(q.opts[oi])}</span></button>`;
+      return `<button class="op ${cls}" data-a="pick" data-v="${oi}" ${c ? 'disabled' : ''}><span class="k">${KEYS[k]}</span><span dir="auto">${esc(q.opts[oi])}</span></button>`;
     }).join('');
     case 'tf': return [true, false].map(v => {
       let cls = s.pick === v ? 'sel' : '';
@@ -204,7 +212,7 @@ function feedback(run, q, s) {
   if (!ok) {
     if (q.type === 'mcq') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.opts[q.a])}<br>`;
     if (q.type === 'tf') body += `<b>${esc(t('correctIs'))}</b> ${q.a ? 'True' : 'False'}<br>${q.fix ? `<b>${esc(t('correction'))}</b> ${esc(q.fix)}<br>` : ''}`;
-    if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.a)}${q.unit_label ? ' ' + esc(q.unit_label) : ''}<br>`;
+    if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> ${esc(fmtNum(q.a))}${q.unit_label ? ' ' + esc(q.unit_label) : ''}<br>`;
     if (q.type === 'short') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.a[0])}<br>`;
     if (q.type === 'fill') body += `<b>${esc(t('correctIs'))}</b> ${q.a.map(x => esc(x[0])).join(' · ')}<br>`;
   }

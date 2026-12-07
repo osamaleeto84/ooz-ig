@@ -2,10 +2,10 @@
 window.IG_I18N = {
   en: {
     intl: 'INTERNATIONAL CURRICULA', welcomeH1: "Master the world's", welcomeH2: 'finest curricula',
-    welcomeP: 'Cambridge & Edexcel practice for Stages 1 to 9 — marked instantly, explained clearly.',
+    welcomeP: 'Cambridge & Edexcel practice from Primary to IGCSE and A Level — marked instantly, explained clearly.',
     begin: 'Begin your journey', haveAccount: 'I have an account', step: 'Step {a} of {b}',
     whichBoard: 'Which curriculum\ndo you study?', addLater: 'You can change this later.', yourStage: 'Your stage', yourYear: 'Your year',
-    soon: 'coming soon', continue: 'Continue', boardSub: { cam: 'Primary · Lower Secondary · IGCSE · A Level', edx: 'iPrimary · iLowerSecondary · International GCSE' },
+    soon: 'coming soon', continue: 'Continue', boardSub: { cam: 'Primary · Lower Secondary · IGCSE · AS & A Level', edx: 'iPrimary · iLowerSecondary · International GCSE · IAL' },
     morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', student: 'Student',
     streak: '{n}-day streak', today: 'Today {a} / {b}', continueLbl: 'Continue', startLbl: 'Start here', qLeft: '{p}% · {n} questions left',
     yourSubjects: 'Your subjects', nSubjects: '{n} subjects', notReady: 'Questions coming soon', core: 'Core', extended: 'Extended', home: 'Home', subjects: 'Subjects', progress: 'Progress', account: 'Account',
@@ -47,10 +47,10 @@ window.IG_I18N = {
   },
   ar: {
     intl: 'المناهج الدولية', welcomeH1: 'تفوّق في أرقى', welcomeH2: 'المناهج العالمية',
-    welcomeP: 'تدرّب على كامبريدج وإدكسل من المرحلة 1 إلى 9، بتصحيح فوري وشرح واضح.',
+    welcomeP: 'تدرّب على كامبريدج وإدكسل من الابتدائي إلى IGCSE و A Level، بتصحيح فوري وشرح واضح.',
     begin: 'ابدأ رحلتك', haveAccount: 'لدي حساب', step: 'الخطوة {a} من {b}',
     whichBoard: 'ما المنهج\nالذي تدرسه؟', addLater: 'يمكنك تغييره لاحقاً.', yourStage: 'مرحلتك', yourYear: 'سنتك',
-    soon: 'قريباً', continue: 'متابعة', boardSub: { cam: 'Primary · Lower Secondary · IGCSE · A Level', edx: 'iPrimary · iLowerSecondary · International GCSE' },
+    soon: 'قريباً', continue: 'متابعة', boardSub: { cam: 'Primary · Lower Secondary · IGCSE · AS & A Level', edx: 'iPrimary · iLowerSecondary · International GCSE · IAL' },
     morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', student: 'يا بطل',
     streak: '{n} أيام متتالية', today: 'اليوم {a} من {b}', continueLbl: 'أكمل من حيث توقفت', startLbl: 'ابدأ من هنا', qLeft: '{p}% · تبقى {n} أسئلة',
     yourSubjects: 'موادك', nSubjects: '{n} مواد', notReady: 'الأسئلة قريباً', core: 'Core (أساسي)', extended: 'Extended (موسّع)', home: 'الرئيسية', subjects: 'المواد', progress: 'تقدّمي', account: 'حسابي',
