@@ -7,7 +7,7 @@ const C = require('./_curriculum');
 
 const DATA = path.join(__dirname, '..', 'data');
 const DEFAULTS = {
-  whatsapp: '', price: { en: '', ar: '' }, payInfo: { en: '', ar: '' },
+  whatsapp: '', price: { en: '', ar: '' }, prices: {}, payInfo: { en: '', ar: '' },
   freeUnits: 1, years: 1, minVersion: '1.0.0', latest: '1.0.0', downloads: { android: '', windows: '' }
 };
 const err = (code, status = 200) => Object.assign(new Error(code), { code, status });
@@ -87,7 +87,7 @@ const OPS = {
   async config() {
     let s = DEFAULTS;
     try { s = await settings(); } catch (e) { console.error('settings', e.message); }
-    return { whatsapp: s.whatsapp, price: s.price, payInfo: s.payInfo, freeUnits: s.freeUnits, minVersion: s.minVersion, latest: s.latest, downloads: s.downloads };
+    return { whatsapp: s.whatsapp, price: s.price, prices: s.prices || {}, payInfo: s.payInfo, freeUnits: s.freeUnits, minVersion: s.minVersion, latest: s.latest, downloads: s.downloads };
   },
   async curriculum() {
     const idx = readIndex();
@@ -247,6 +247,11 @@ const OPS = {
     const put = (k, v) => q('insert into settings(k,v) values($1,$2) on conflict (k) do update set v=$2', [k, JSON.stringify(v)]);
     if ('whatsapp' in s) await put('whatsapp', String(s.whatsapp).replace(/[^\d]/g, '').slice(0, 15));
     for (const k of ['price', 'payInfo']) if (s[k]) await put(k, { en: clean(s[k].en, 400), ar: clean(s[k].ar, 400) });
+    if (s.prices && typeof s.prices === 'object') {  // a price per stage (1–12); an empty stage uses the general price
+      const P = {};
+      for (const st of C.STAGES) { const v = s.prices[st]; if (v && (clean(v.en, 200) || clean(v.ar, 200))) P[st] = { en: clean(v.en, 200), ar: clean(v.ar, 200) }; }
+      await put('prices', P);
+    }
     if ('freeUnits' in s) await put('freeUnits', Math.max(0, Math.min(5, Number(s.freeUnits) || 0)));
     if ('years' in s) await put('years', Math.max(0.1, Math.min(5, Number(s.years) || 1)));
     for (const k of ['minVersion', 'latest']) if (s[k]) await put(k, clean(s[k], 20));
