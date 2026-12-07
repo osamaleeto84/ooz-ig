@@ -9,6 +9,9 @@ const LSs = (k, v) => { try { if (v == null) localStorage.removeItem('igadm.' + 
 let API = LSg('api', null) || window.IG_API;
 let KEY = LSg('key', null) || sessionStorage.getItem('igadm.key') || null;
 let tab = 'dash', data = {}, settings = null, stats = null;
+const W = window.OozWatch ? OozWatch.make({ key: 'igadm', icon: '../img/icon-192.png',
+  items: [{ path: 'pending', title: 'طلب حساب جديد — Ooz IG', text: 'لديك {n} طلب بانتظار الموافقة' }, { path: 'reports', title: 'بلاغ جديد — Ooz IG', text: 'عدد البلاغات المفتوحة: {n}' }],
+  request: () => KEY ? { url: API, body: JSON.stringify({ op: 'aStats', adminKey: KEY }) } : null }) : null;
 const fmt = d => d ? new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 const stageTxt = (b, s) => (CUR.BOARDS[b] ? CUR.BOARDS[b].short : b) + ' · ' + (CUR.stageName ? CUR.stageName(b, s, 'en') : 'Stage ' + s);
 const ERR = { bad_admin_key: 'مفتاح الإدارة غير صحيح', admin_not_configured: 'لم يُضبط ADMIN_KEY على الخادم', net: 'لا يوجد اتصال بالإنترنت', not_found: 'غير موجود (ربما تمت معالجته)', bad_request: 'بيانات غير صحيحة' };
@@ -17,7 +20,7 @@ async function api(op, body = {}) {
   let r; try { r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, adminKey: KEY, ...body }) }); }
   catch (e) { throw Object.assign(new Error('net'), { code: 'net' }); }
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) { const e = Object.assign(new Error(j.error), { code: j.error, detail: j.detail || '' }); if (e.code === 'bad_admin_key') { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); } throw e; }
+  if (!j.ok) { const e = Object.assign(new Error(j.error), { code: j.error, detail: j.detail || '' }); if (e.code === 'bad_admin_key') { if (W) W.off(); KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); } throw e; }
   return j;
 }
 function hint(d) {
@@ -104,7 +107,10 @@ function settingsView() {
    <div class="card"><h3 style="margin:0">الإصدارات والتحميل</h3>
     <div class="row"><div><label>آخر إصدار</label><input class="inp ltr" id="s-latest" value="${esc(s.latest)}"></div><div><label>أقل إصدار مسموح</label><input class="inp ltr" id="s-min" value="${esc(s.minVersion)}"></div></div>
     <div class="row"><div><label>رابط تحميل أندرويد</label><input class="inp ltr" id="s-dla" value="${esc(s.downloads.android)}"></div><div><label>رابط تحميل ويندوز</label><input class="inp ltr" id="s-dlw" value="${esc(s.downloads.windows)}"></div></div></div>
-   <button class="btn" id="ssave">حفظ الإعدادات</button>`;
+   <button class="btn" id="ssave">حفظ الإعدادات</button>
+   <div class="card"><h3 style="margin:0">الإشعارات</h3>${!W ? '' : W.native() ? '<p style="line-height:1.8;margin:8px 0 0">مفعّلة على هذا الجهاز: يفحص التطبيق الخادم كل 15 دقيقة تقريباً حتى وهو مغلق، ويُنبّهك عند وصول طلب حساب جديد أو بلاغ جديد. وأثناء فتح التطبيق يفحص كل دقيقة.</p>'
+     : W.browserOn() ? '<p style="line-height:1.8;margin:8px 0 0">مفعّلة في هذا المتصفح أثناء فتح الصفحة (يفحص كل دقيقة). للتنبيه والتطبيق مغلق استخدم تطبيق أندرويد.</p>'
+     : W.browserOk() ? '<p style="line-height:1.8;margin:8px 0">تظهر التنبيهات داخل الصفحة. لتظهر أيضاً كإشعارات في الجهاز أثناء فتح الصفحة:</p><button class="btn g" id="nperm">تفعيل إشعارات المتصفح</button>' : '<p>هذا المتصفح لا يدعم الإشعارات.</p>'}</div>`;
 }
 function render() {
   if (!KEY) { app.innerHTML = loginView(); const go = () => { const k = app.querySelector('#k').value.trim(); if (!k) return; let u = app.querySelector('#srv').value.trim().replace(/\/+$/, ''); if (u && !/\/api$/.test(u) && /^https?:\/\//.test(u)) u += '/api'; if (u) { API = u; LSs('api', u === window.IG_API ? null : u); } KEY = k; if (app.querySelector('#rem').checked) LSs('key', k); else sessionStorage.setItem('igadm.key', k); load(); }; app.querySelector('#go').onclick = go; app.querySelector('#k').onkeydown = e => { if (e.key === 'Enter') go(); }; return; }
@@ -115,8 +121,9 @@ function render() {
    <div id="body">${({ dash, requests, users, reports, settings: settingsView })[tab]()}</div>`;
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); load(); });
   app.querySelector('#ref').onclick = () => load();
-  app.querySelector('#out').onclick = () => { KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); };
+  app.querySelector('#out').onclick = () => { if (W) W.off(); KEY = null; LSs('key', null); sessionStorage.removeItem('igadm.key'); render(); };
   wire();
+  const np = app.querySelector('#nperm'); if (np) np.onclick = async () => { toast(await W.askBrowser() ? 'تم تفعيل الإشعارات' : 'لم يُسمح بالإشعارات من المتصفح'); render(); };
 }
 function rowOf(el, list) { const id = Number(el.closest('[data-id]').dataset.id); return (list || []).find(x => x.id === id); }
 function wire() {
@@ -183,6 +190,7 @@ async function load() {
   render();
   try {
     stats = await api('aStats');
+    if (W) { W.arm(); const g = W.saw(stats); if (g.length) toast(g.map(x => x.title).join(' · ')); }
     if (!settings) settings = (await api('aSettings')).settings;
     if (tab === 'requests') data.req = (await api('aRequests', { status: data.reqStatus || 'pending' })).list;
     if (tab === 'users') { await loadUsers(); return; }
@@ -191,5 +199,6 @@ async function load() {
   } catch (e) { if (KEY) fail(e); }
 }
 window.D = { back: () => { const m = document.querySelector('.modal-bg'); if (m) { m.remove(); return true; } if (tab !== 'dash') { tab = 'dash'; render(); return true; } return false; } };
+if (W) W.poll(async () => KEY ? (stats = await api('aStats')) : null, g => { toast(g.map(x => x.title).join(' · ')); if (!document.querySelector('.modal-bg')) load(); });
 if (KEY) load(); else render();
 })();
