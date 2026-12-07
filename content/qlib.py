@@ -70,6 +70,7 @@ def build(stage, subject, prefix, units, exams=(), version='2026.12.6'):
         us.append({'id': uid, 'name': name})
         if more: items = list(items) + more.extra(subject, stage, uid)
         for x in items:
+            x = {k: v for k, v in x.items() if not k.startswith('_')}
             check(x)
             key = (x['type'], x['q'], json.dumps(x.get('opts')))
             if key in seen: continue

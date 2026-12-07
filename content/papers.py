@@ -66,10 +66,29 @@ def igcse(subject, qs, r):
             out.append((f'{tier}{s + 1}', title, mins, eq, {'tier': tier} if tier == 'ext' else {}))
     return out
 
+def alevel(subject, stage, qs, r):
+    """AS (stage 11) and A2 (stage 12): three sets of two balanced practice papers."""
+    units = {}
+    for q in qs: units.setdefault(q['unit'], []).append(q)
+    lvl = 'AS' if stage == 11 else 'A Level'
+    out, used = [], set()
+    for s in range(3):
+        for p in range(2):
+            picks = []
+            per = max(2, 30 // len(units))
+            for uid, items in units.items():
+                pool = [q for q in items if q['id'] not in used] or items
+                for q in r.sample(pool, min(per, len(pool))): picks.append(q); used.add(q['id'])
+            r.shuffle(picks); picks = picks[:30]
+            eq = [{k: v for k, v in q.items() if k not in ('id', 'unit')} for q in picks]
+            out.append((f'p{s + 1}{p + 1}', f'{lvl} practice paper {p + 1} – Set {s + 1}', 75, eq))
+    return out
+
 def papers(subject, stage, qs):
     """Return extra exams built from the bank: several balanced practice papers."""
     r = random.Random(stage * 31 + len(subject))
     if stage == 10: return igcse(subject, qs, r)
+    if stage >= 11: return alevel(subject, stage, qs, r)
     units = {}
     for q in qs: units.setdefault(q['unit'], []).append(q)
     CHECKPOINT = {'maths', 'english', 'science', 'esl'}
