@@ -10,6 +10,10 @@ const norm = s => String(s == null ? '' : s).normalize('NFKC').toLowerCase().rep
   .replace(/\s+/g, ' ').replace(/^[\s"']+|[\s"'.!?;:]+$/g, '').trim();
 const numish = s => norm(s).replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s+/g, '');
 const same = (a, b) => norm(a) === norm(b) || numish(a) === numish(b);
+// mark-scheme style: an answer is right when it holds every word of one accepted key (any order, extra words allowed)
+const words = s => ' ' + norm(s).replace(/[^a-z0-9%$£€.\- ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+const hasKey = (val, key) => { const w = words(val); return key.every(k => w.includes(' ' + norm(k) + ' ') || (k.endsWith('*') && w.includes(' ' + norm(k.slice(0, -1))))); };
+const okShort = (acc, keys, val) => (acc || []).some(x => same(x, val)) || (keys || []).some(k => hasKey(val, k));
 function fmtNum(a) {
   const v = Number(a); if (!isFinite(v) || v === 0) return String(a);
   const m = Math.abs(v);
@@ -30,10 +34,10 @@ const KEYS = 'ABCDEFGH';
 // ---------- start ----------
 function start(o) {
   const st = S.stage, k = A.bkey(st, o.sub);
-  const run = { sub: o.sub, mode: o.mode, unit: o.unit, exam: o.exam, list: [], i: 0, results: [], requeued: new Set(), started: Date.now(), xp0: A.P.xp, done: false };
+  const run = { texts: {}, sub: o.sub, mode: o.mode, unit: o.unit, exam: o.exam, list: [], i: 0, results: [], requeued: new Set(), started: Date.now(), xp0: A.P.xp, done: false };
   A.getBank(st, o.sub).then(b => {
     if (!b) { A.toast(t('comingSoonSubj')); return; }
-    const bank = b.bank;
+    const bank = b.bank; run.texts = bank.texts || {};
     let qs;
     if (o.mode === 'unit') { qs = bank.questions.filter(x => x.unit === o.unit); run.title = (bank.units.find(u => u.id === o.unit) || {}).name || ''; A.P.last = { stage: st, subject: o.sub, unit: o.unit }; A.saveProgress(); }
     else if (o.mode === 'mix') {
@@ -42,7 +46,12 @@ function start(o) {
       run.title = t('allUnits');
     } else if (o.mode === 'mistakes') { const w = new Set(A.P.wrong[k] || []); qs = A.shuffle(bank.questions.filter(x => w.has(x.id))).slice(0, 15); run.title = t('mistakes'); }
     else { const e = (bank.exams || []).find(x => x.id === o.exam); if (!e) return; qs = e.questions.slice(); run.title = e.title; run.minutes = e.minutes; run.deadline = e.minutes ? Date.now() + e.minutes * 60000 : 0; }
-    if (o.mode === 'unit') qs = [...A.shuffle(qs.filter(x => !A.P.q[x.id] || A.P.q[x.id][1] === 0)), ...A.shuffle(qs.filter(x => A.P.q[x.id] && A.P.q[x.id][1] > 0))].slice(0, 12);
+    if (o.mode === 'unit' && qs.some(x => x.text)) {
+      // exam-style exercises: one reading text with all its questions, in order; the first text not yet finished
+      const groups = []; qs.forEach(x => { const g = groups.find(y => y.k === x.text); if (g) g.qs.push(x); else groups.push({ k: x.text, qs: [x] }); });
+      const open = groups.filter(g => g.qs.some(x => !A.P.q[x.id] || A.P.q[x.id][1] === 0));
+      qs = (open[0] || groups[Math.floor(Math.random() * groups.length)]).qs.slice();
+    } else if (o.mode === 'unit') qs = [...A.shuffle(qs.filter(x => !A.P.q[x.id] || A.P.q[x.id][1] === 0)), ...A.shuffle(qs.filter(x => A.P.q[x.id] && A.P.q[x.id][1] > 0))].slice(0, 12);
     if (!qs.length) { A.toast(t('noMistakes')); return; }
     run.list = qs.map(q => ({ q, state: prep(q) }));
     A.go('quiz', { run }, { replace: !!(A.cur && A.cur.name === 'result') });
@@ -50,7 +59,7 @@ function start(o) {
 }
 function prep(q) {
   const s = { checked: false };
-  if (q.type === 'mcq') s.order = A.shuffle(q.opts.map((_, i) => i));
+  if (q.type === 'mcq') s.order = q.fixed ? q.opts.map((_, i) => i) : A.shuffle(q.opts.map((_, i) => i));
   if (q.type === 'match') { s.right = A.shuffle(q.pairs.map((p, i) => i)); s.pairs = {}; s.sel = null; }
   if (q.type === 'order') { s.pool = A.shuffle(q.items.map((_, i) => i)); s.seq = []; }
   if (q.type === 'classify') { s.items = A.shuffle(q.groups.flatMap((g, gi) => g.items.map(it => ({ it, gi })))); s.put = {}; s.sel = null; }
@@ -66,8 +75,11 @@ SCREENS.quiz = a => {
   const head = `<div class="qtop"><button class="ib" data-a="quit" aria-label="Close">${svg('close', 2.4)}</button><div class="dots">${n <= 16 ? dots : `<i class="cur" style="flex:${run.i + 1}"></i><i style="flex:${n - run.i - 1}"></i>`}</div>
     ${run.deadline ? `<span class="timer" id="timer">${svg('clock', 2.4)}<span></span></span>` : ''}</div>`;
   const typeLbl = q.type === 'tf' ? t('tf') : '';
-  const card = `<div class="qwrap"><div class="qcard" key="${esc(q.id)}"><div class="qh"><span>${esc(t('question', { a: run.i + 1, b: n }))}</span><span style="color:var(--dim)">${esc(marks > 1 ? t('marks', { n: marks }) : t('mark', { n: 1 }))}</span></div>
-    ${q.type === 'fill' ? `<div class="qq q-text fillq" dir="auto">${fillHtml(q, s)}</div>` : `<p class="qq q-text" dir="auto">${nl(q.q)}</p>`}${typeLbl ? `<div class="muted" style="margin-top:8px;font-size:12px;font-weight:700">${esc(typeLbl)}</div>` : ''}</div></div>`;
+  const tx = q.text && run.texts[q.text], prevTx = run.i > 0 && run.list[run.i - 1].q.text === q.text;
+  if (tx && s.txOpen == null) s.txOpen = !prevTx;
+  const txHtml = tx ? `<div class="rtext ${s.txOpen ? 'open' : ''}"><button class="rt-h" data-a="txToggle"><b>${esc(tx.title)}</b><span>${esc(t(s.txOpen ? 'hideText' : 'showText'))}</span></button>${s.txOpen ? `<div class="rt-b q-text" dir="ltr">${(tx.intro ? `<p class="rt-i">${nl(tx.intro)}</p>` : '') + tx.body.split(/\n\n+/).map(p => /^[A-H] /.test(p) && tx.lettered ? `<p><b class="rt-k">${p[0]}</b>${nl(p.slice(2))}</p>` : `<p>${nl(p)}</p>`).join('')}</div>` : ''}</div>` : '';
+  const card = `<div class="qwrap">${txHtml}<div class="qcard" key="${esc(q.id)}"><div class="qh"><span>${esc(t('question', { a: run.i + 1, b: n }))}</span><span style="color:var(--dim)">${esc(marks > 1 ? t('marks', { n: marks }) : t('mark', { n: 1 }))}</span></div>
+    ${q.type === 'fill' ? `<div class="qq q-text fillq ${q.wide ? 'notes' : ''}" dir="auto">${fillHtml(q, s)}</div>` : `<p class="qq q-text" dir="auto">${nl(q.q)}</p>`}${typeLbl ? `<div class="muted" style="margin-top:8px;font-size:12px;font-weight:700">${esc(typeLbl)}</div>` : ''}</div></div>`;
   return `${head}<div class="scroll nonav" id="qscroll" style="padding-bottom:180px">${card}<div class="ans ${q.type === 'mcq' ? 'mcq' : ''} ${q.type === 'mcq' && q.opts.every(o => String(o).length < 16) ? 'grid2' : ''}">${answerHtml(q, s)}</div>
     ${!s.checked && ['mcq', 'tf', 'num', 'short'].includes(q.type) ? `<div class="idle-bird"><img src="${IMG('thinking')}" alt=""></div>` : ''}
     <div style="text-align:center;padding-top:14px"><button class="muted" style="font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px" data-a="report">${svg('flag').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${esc(t('report'))}</button></div></div>
@@ -94,7 +106,7 @@ function rerender() { const sc = document.getElementById('qscroll'); const run =
 
 function fillHtml(q, s) {
   const parts = q.q.split('____');
-  return parts.map((p, i) => esc(p) + (i < parts.length - 1 ? `<input aria-label="Blank ${i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.vals[i])}" class="${s.checked ? (s.res[i] ? 'ok' : 'no') : ''}" ${s.checked ? 'readonly' : ''}>` : '')).join('');
+  return parts.map((p, i) => nl(p) + (i < parts.length - 1 ? `<input aria-label="Blank ${i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.vals[i])}" class="${s.checked ? (s.res[i] ? 'ok' : 'no') : ''}" ${s.checked ? 'readonly' : ''}>` : '')).join('');
 }
 function answerHtml(q, s) {
   const c = s.checked;
@@ -161,8 +173,13 @@ function grade(q, s) {
     case 'mcq': return s.pick === q.a ? 1 : 0;
     case 'tf': return s.pick === q.a ? 1 : 0;
     case 'num': { const v = parseNum(s.val), a = Number(q.a), tol = q.tol != null ? q.tol : Math.max(1e-9, Math.abs(a) * 1e-9); return Math.abs(v - a) <= tol ? 1 : 0; }
-    case 'short': return q.a.some(x => same(x, s.val)) ? 1 : 0;
-    case 'fill': s.res = q.a.map((acc, i) => acc.some(x => same(x, s.vals[i]))); return s.res.filter(Boolean).length / q.a.length;
+    case 'short': return okShort(q.a, q.keys, s.val) ? 1 : 0;
+    case 'fill':
+      if (q.pool) { // notes / 'give three…': each blank may hold any point from the pool, but each point counts once
+        const used = new Set();
+        s.res = s.vals.map(v => { const k = q.pool.findIndex((p, pi) => !used.has(pi) && okShort(p.a, p.keys, v)); if (k < 0) return false; used.add(k); return true; });
+      } else s.res = q.a.map((acc, i) => okShort(acc, q.keys && q.keys[i], s.vals[i]));
+      return s.res.filter(Boolean).length / s.res.length;
     case 'match': return q.pairs.filter((p, li) => s.pairs[li] === li).length / q.pairs.length;
     case 'order': return s.seq.filter((ii, k) => ii === k).length / q.items.length;
     case 'classify': return s.items.filter((x, xi) => s.put[xi] === x.gi).length / s.items.length;
@@ -172,6 +189,7 @@ function grade(q, s) {
 }
 // pick / place handlers
 const cur = () => { const run = A.cur.args.run; return run.list[run.i]; };
+ACT.txToggle = () => { const it = cur(); it.state.txOpen = !it.state.txOpen; rerender(); };
 ACT.pick = v => { const it = cur(); it.state.pick = Number(v); rerender(); };
 ACT.pickTf = v => { const it = cur(); it.state.pick = v === 'true'; rerender(); };
 ACT.mL = v => { const s = cur().state; v = Number(v); if (v in s.pairs) { delete s.pairs[v]; s.sel = null; } else s.sel = s.sel === v ? null : v; rerender(); };
@@ -202,7 +220,7 @@ function settle(run, it, g) {
 function feedback(run, q, s) {
   if (q.type === 'essay' && s.score == null) {
     const m = q.marks || 2;
-    return `<div class="sheet"><img class="pose" src="${IMG('reading')}" alt=""><h4 class="mid">${esc(t('model'))}</h4><div class="ex">${nl(q.model)}</div>
+    return `<div class="sheet"><img class="pose" src="${IMG('reading')}" alt=""><h4 class="mid">${esc(t('model'))}</h4><div class="ex q-text">${nl(q.model)}</div>${q.explain ? `<div class="ex q-text" style="margin-top:8px">${nl(q.explain)}</div>` : ''}
       <div style="margin-top:12px;font-weight:700;font-size:13.5px">${esc(t('selfMark'))}</div><div class="marks">${Array.from({ length: m + 1 }, (_, k) => `<button data-a="selfMark" data-v="${k}">${k}/${m}</button>`).join('')}</div></div>`;
   }
   const g = s.score, ok = g >= 0.999, part = !ok && g > 0;
@@ -214,7 +232,7 @@ function feedback(run, q, s) {
     if (q.type === 'tf') body += `<b>${esc(t('correctIs'))}</b> ${q.a ? 'True' : 'False'}<br>${q.fix ? `<b>${esc(t('correction'))}</b> ${esc(q.fix)}<br>` : ''}`;
     if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> ${esc(fmtNum(q.a))}${q.unit_label ? ' ' + esc(q.unit_label) : ''}<br>`;
     if (q.type === 'short') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.a[0])}<br>`;
-    if (q.type === 'fill') body += `<b>${esc(t('correctIs'))}</b> ${q.a.map(x => esc(x[0])).join(' · ')}<br>`;
+    if (q.type === 'fill') body += q.pool ? `<b>${esc(t('acceptable'))}</b><br>${q.pool.map(p => '• ' + esc(p.a[0])).join('<br>')}<br>` : `<b>${esc(t('correctIs'))}</b> ${q.a.map(x => esc(x[0])).join(' · ')}<br>`;
   }
   if (q.type === 'essay') body += `<b>${esc(t('model'))}:</b> ${nl(q.model)}<br>`;
   if (q.explain) body += esc(q.explain);

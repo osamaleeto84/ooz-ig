@@ -415,7 +415,7 @@ SCREENS.subject = a => {
      <div class="meta"><span><b>${unitsAll.length}</b> ${esc(t('units'))}</span><span><b>${total}</b> ${esc(t('questions'))}</span><span><b class="ltr">${pctAll}%</b></span></div></div>
   </div>
   <div class="tabs" role="tablist">${[['units', t('units')], ['tests', t('tests')], ['mistakes', t('mistakes') + (wrong.length ? ' · ' + wrong.length : '')]].map(([id, l]) => `<button role="tab" class="${tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`).join('')}</div>
-  <div class="scroll nonav">${tiered() ? `<div class="chips" style="padding:12px 20px 0">${[['core', t('core')], ['ext', t('extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
+  <div class="scroll nonav">${tiered() && c.qc != null ? `<div class="chips" style="padding:12px 20px 0">${[['core', t('core')], ['ext', t('extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
 };
 ACT.tab = v => { cur.args.tab = v; render(); };
 ACT.setTier = v => { S.tier = v === 'core' ? 'core' : 'ext'; LS.set('tier', S.tier); Object.keys(banks).forEach(k => { if (k.startsWith('s' + S.stage + '/')) delete banks[k]; }); toast(t(S.tier === 'core' ? 'core' : 'extended')); render(); };
