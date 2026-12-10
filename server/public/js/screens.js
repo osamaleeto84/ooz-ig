@@ -94,7 +94,7 @@ ACT.doLogin = async () => {
   const u = document.getElementById('lu').value.trim(), p = document.getElementById('lp').value;
   if (!u || !p) return;
   try {
-    const r = await A.api('login', { username: u, password: p, device: N.deviceName ? N.deviceName() : '' }, { quiet: true });
+    const r = await A.api('login', { username: u, password: p, device: N.deviceName ? N.deviceName() : '', deviceId: N.deviceId ? N.deviceId() : '' }, { quiet: true });
     S.token = r.token; S.user = r.user; LS.set('token', r.token); LS.set('user', r.user);
     S.board = r.user.board; S.stage = r.user.stage; LS.set('board', S.board); LS.set('stage', S.stage);
     for (const k in A.banks) delete A.banks[k];
@@ -102,7 +102,7 @@ ACT.doLogin = async () => {
     A.loadProgress(); await A.pullProgress();
     A.go('home', {}, { reset: true });
     if (r.user.mustChange) setTimeout(ACT.pass, 400);
-  } catch (e) { A.toast(e.code === 'bad_login' ? t('badLogin') : e.code === 'too_many' ? t('tooMany') : e.code === 'disabled' ? t('disabled') : e.code === 'net' ? t('netErr') : t('err')); }
+  } catch (e) { A.toast(e.code === 'bad_login' ? t('badLogin') : e.code === 'too_many' ? t('tooMany') : e.code === 'device_locked' ? t('deviceLocked') : e.code === 'disabled' ? t('disabled') : e.code === 'net' ? t('netErr') : t('err')); }
 };
 ACT.forgot = () => { const u = (document.getElementById('lu') || {}).value || ''; A.waLink(t('waForgot', { u })); };
 
