@@ -117,7 +117,7 @@ SCREENS.request = a => {
    <label class="lbl" for="re">${esc(t('email'))}</label><input class="inp ltr" id="re" inputmode="email" value="${esc(a.email || '')}" autocomplete="email">
    <label class="lbl" for="rco">${esc(t('country'))}</label><input class="inp" id="rco" value="${esc(a.country || '')}" autocomplete="country-name">
    <label class="lbl">${esc(t('board'))}</label><div class="seg">${Object.entries(B).map(([id, b]) => `<button class="${board === id ? 'on' : ''}" data-a="rBoard" data-v="${id}">${esc(b.short)}</button>`).join('')}</div>
-   <label class="lbl">${esc(t('stage'))}</label><div class="seg">${window.IG_CURRICULUM.STAGES.map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="rStage" data-v="${n}" style="min-width:44px">${n <= 9 ? n : esc(window.IG_CURRICULUM.stageName(board, n, S.lang))}</button>`).join('')}</div>
+   <label class="lbl">${esc(t('stage'))}</label><div class="seg">${(window.IG_CURRICULUM.BOARDS[board] || window.IG_CURRICULUM.BOARDS.cam).phases.flatMap(p => p.stages).map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="rStage" data-v="${n}" style="min-width:44px">${n <= 9 ? n : esc(window.IG_CURRICULUM.stageName(board, n, S.lang))}</button>`).join('')}</div>
    <div style="margin-top:22px"><button class="btn" data-a="sendReq">${esc(t('sendReq'))}</button></div></div></div>`;
 };
 function keepForm() { const a = A.cur.args; a.name = document.getElementById('rn').value; a.contact = document.getElementById('rc').value; a.email = document.getElementById('re').value; a.country = document.getElementById('rco').value; }
