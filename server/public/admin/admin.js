@@ -167,7 +167,7 @@ const ACT = {
     });
   },
   async resetPass(el) { const u = rowOf(el, data.users); if (!confirm('إنشاء كلمة مرور جديدة لـ ' + u.name + '؟ سيخرج من جهازه.')) return; try { const r = await api('aUserUpdate', { id: u.id, resetPassword: true }); showCred({ name: u.name, username: r.username, password: r.password }, u.contact); } catch (e) { fail(e); } },
-  async resetDev(el) { const u = rowOf(el, data.users); try { await api('aUserUpdate', { id: u.id, resetDevice: true }); toast('تم تسجيل خروجه من جهازه'); loadUsers(); } catch (e) { fail(e); } },
+  async resetDev(el) { const u = rowOf(el, data.users); try { await api('aUserUpdate', { id: u.id, resetDevice: true }); toast('تم فك ربط حسابه بجهازه، ويمكنه الدخول من جهاز جديد'); loadUsers(); } catch (e) { fail(e); } },
   async toggle(el) { const u = rowOf(el, data.users); try { await api('aUserUpdate', { id: u.id, disabled: !u.disabled }); loadUsers(); } catch (e) { fail(e); } },
   waUser(el) { const u = rowOf(el, data.users); wa(u.contact, `مرحباً ${u.name}، بخصوص حسابك في Ooz IG (${u.username}).`); },
   async resolve(el) { const r = rowOf(el, data.reports); try { await api('aResolve', { id: r.id }); data.reports = data.reports.filter(x => x.id !== r.id); if (stats) stats.reports--; render(); } catch (e) { fail(e); } }
