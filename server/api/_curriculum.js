@@ -32,7 +32,7 @@ const SUBJECTS = {
   furthermaths: { en: 'Further Mathematics',    ar: 'الرياضيات المتقدمة',      icon: 'addmaths' }
 };
 const IGCSE_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'combined', 'english', 'esl', 'arabic', 'french', 'ict', 'cs', 'business', 'economics', 'accounting', 'geography', 'history', 'global', 'envman', 'islamic', 'sociology'];
-const OL_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'cs', 'economics', 'business', 'accounting', 'geography'];
+const OL_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'combined', 'english', 'arabic', 'french', 'cs', 'business', 'economics', 'accounting', 'geography', 'history', 'global', 'envman', 'islamic', 'sociology'];
 const AL_SUBJECTS = ['maths', 'furthermaths', 'physics', 'chemistry', 'biology', 'cs', 'ict', 'business', 'economics', 'accounting'];
 const BOARDS = {
   cam: { en: 'Cambridge International', ar: 'كامبريدج الدولية', short: 'Cambridge', stageWord: { en: 'Stage', ar: 'المرحلة' },
