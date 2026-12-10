@@ -25,6 +25,7 @@ create table if not exists reports (id serial primary key, user_id int, stage in
   resolved boolean not null default false, created_at timestamptz not null default now());
 create table if not exists attempts (k text primary key, n int not null, since timestamptz not null);
 create index if not exists requests_status on requests(status);
+alter table users add column if not exists device_id text;
 `;
 let ready = false;
 async function init() {

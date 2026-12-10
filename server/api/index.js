@@ -133,8 +133,11 @@ const OPS = {
     if (!r.length || hashPass(password, r[0].salt) !== r[0].pass_hash) throw err('bad_login');
     const u = r[0];
     if (u.disabled) throw err('disabled');
+    // one account = one device: bound to the first device that signs in; the admin frees it with "reset device"
+    const did = clean(b.deviceId, 80);
+    if (u.device_id && did !== u.device_id) throw err('device_locked', 403);
     const token = crypto.randomBytes(32).toString('base64url');
-    await q('update users set token_hash=$1, device=$2, last_seen=now() where id=$3', [sha(token), clean(b.device, 80), u.id]);
+    await q('update users set token_hash=$1, device=$2, device_id=coalesce(device_id, $4), last_seen=now() where id=$3', [sha(token), clean(b.device, 80), u.id, did || null]);
     await q('delete from attempts where k=$1', ['login:' + username]);
     return { token, user: pubUser(u) };
   },
@@ -226,7 +229,7 @@ const OPS = {
     if (C.okStage(b.stage)) await q('update users set stage=$1 where id=$2', [Number(b.stage), id]);
     if (C.okBoard(b.board)) await q('update users set board=$1 where id=$2', [b.board, id]);
     if (typeof b.disabled === 'boolean') await q('update users set disabled=$1, token_hash=case when $1 then null else token_hash end where id=$2', [b.disabled, id]);
-    if (b.resetDevice) await q('update users set token_hash=null, device=null where id=$1', [id]);
+    if (b.resetDevice) await q('update users set token_hash=null, device=null, device_id=null where id=$1', [id]);
     if (b.resetPassword) {
       const p = newPassword(), salt = crypto.randomBytes(12).toString('hex');
       await q('update users set pass_hash=$1, salt=$2, must_change=true, token_hash=null where id=$3', [hashPass(p, salt), salt, id]);
