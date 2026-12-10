@@ -1,7 +1,7 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.0.7';
+const VERSION = '1.1.0';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
@@ -87,7 +87,7 @@ Object.assign(IC, { arabic: 'M4 5h16v11H9l-5 4zM9 9.5c1 2 5 2 6 0M12 12.5h.01', 
   envman: 'M5 19C5 10 11 5 20 5c0 9-5 15-14 15zM5 19l8-8', islamic: 'M14 4a8 8 0 1 0 6 12.5A6.5 6.5 0 0 1 14 4zM18 6l.7 1.6 1.8.2-1.3 1.2.4 1.8-1.6-.9-1.6.9.4-1.8-1.3-1.2 1.8-.2z',
   sociology: 'M8 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM16 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0' });
 IC.combined = IC.science; IC.furthermaths = IC.addmaths;
-const SUBC = { addmaths: '#F3D697', physics: '#A9B7FF', chemistry: '#9FE0D4', biology: '#9BE38A', ict: '#A9B7FF', cs: '#C9A7FF', business: '#FFB36B', economics: '#E3C07A', accounting: '#7FD3C4', geography: '#7FD3C4', maths: '#E3C07A', english: '#7FD3C4', esl: '#9FE0D4', science: '#FFB36B', computing: '#A9B7FF', digital: '#E3C07A', global: '#7FD3C4', humanities: '#F3D697', art: '#FF9FB0', music: '#C9A7FF', pe: '#FFB36B', wellbeing: '#9FE0B0' };
+const SUBC = { addmaths: '#F3D697', physics: '#A9B7FF', chemistry: '#9FE0D4', biology: '#9BE38A', ict: '#A9B7FF', cs: '#C9A7FF', business: '#FFB36B', economics: '#E3C07A', accounting: '#7FD3C4', geography: '#7FD3C4', maths: '#E3C07A', english: '#7FD3C4', esl: '#9FE0D4', science: '#FFB36B', computing: '#A9B7FF', clickstart: '#A9B7FF', digital: '#E3C07A', global: '#7FD3C4', humanities: '#F3D697', art: '#FF9FB0', music: '#C9A7FF', pe: '#FFB36B', wellbeing: '#9FE0B0' };
 const svg = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k] || ''}"/></svg>`;
 const fillSvg = d => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLAY = fillSvg('M8 5v14l11-7z'), FIRE = fillSvg('M12 2c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-9z');
@@ -391,6 +391,23 @@ SCREENS.subject = a => {
           <span class="rg" style="background:conic-gradient(${p === 100 ? 'var(--mint)' : 'var(--gold)'} ${p * 3.6}deg,rgba(255,255,255,.1) 0)"><span>${lk ? svg('lock') : p + '%'}</span></span>
           <span class="tx"><small>${esc(t('unit', { n: i + 1 }))} · ${esc(t('nq', { n: u.n }))}</small><b class="ltr" style="text-align:start">${esc(u.name)}</b></span>${lk ? `<span class="chip lock">${esc(t('locked'))}</span>` : svg('chev', 2.4)}</button>`;
       }).join('');
+  } else if (tab === 'cs') {
+    const ck = bkey(st, 'clickstart'), cb = banks[ck];
+    if (!cb) {
+      getBank(st, 'clickstart').then(() => { if (cur.name === 'subject' && cur.args.tab === 'cs') render(); }).catch(() => toast(t('err')));
+      body = '<div class="spinner"></div>';
+    } else {
+      const cl = new Set((cb.locked && cb.locked.units) || []), cc = S.counts[ck] || {};
+      const cu = cc.units && cc.units.length ? cc.units : cb.bank.units.map(u => ({ ...u, n: cb.bank.questions.filter(x => x.unit === u.id).length }));
+      body = `<button class="li" data-a="csmix"><span class="rg" style="background:conic-gradient(var(--gold) 360deg,transparent 0)"><span>${svg('refresh')}</span></span><span class="tx"><b>Click Start · ${esc(t('allUnits'))}</b><em>${esc(t('nq', { n: cc.questions || cb.bank.questions.length }))}</em></span>${svg('chev', 2.4)}</button>` +
+        cu.map((u, i) => {
+          const lk = cl.has(u.id) || (!cb.full && !cb.bank.units.some(x => x.id === u.id));
+          const p = lk ? 0 : unitPct(st, 'clickstart', cb.bank, u.id);
+          return `<button class="li" data-a="csunit" data-v="${esc(u.id)}" style="${lk ? 'opacity:.6' : ''}">
+          <span class="rg" style="background:conic-gradient(${p === 100 ? 'var(--mint)' : 'var(--gold)'} ${p * 3.6}deg,rgba(255,255,255,.1) 0)"><span>${lk ? svg('lock') : p + '%'}</span></span>
+          <span class="tx"><small>${esc(t('unit', { n: i + 1 }))} · ${esc(t('nq', { n: u.n }))}</small><b class="ltr" style="text-align:start">${esc(u.name)}</b></span>${lk ? `<span class="chip lock">${esc(t('locked'))}</span>` : svg('chev', 2.4)}</button>`;
+        }).join('');
+    }
   } else if (tab === 'tests') {
     const exams = bank.exams || [];
     const lockedN = (b.locked && b.locked.exams) || 0;
@@ -414,7 +431,7 @@ SCREENS.subject = a => {
     <div class="tx"><div class="kick">${esc(stageLabel(st))} · ${esc(CUR.BOARDS[S.board].short)}</div><h1>${esc(subName(sub))}</h1>
      <div class="meta"><span><b>${unitsAll.length}</b> ${esc(t('units'))}</span><span><b>${total}</b> ${esc(t('questions'))}</span><span><b class="ltr">${pctAll}%</b></span></div></div>
   </div>
-  <div class="tabs" role="tablist">${[['units', t('units')], ['tests', t('tests')], ['mistakes', t('mistakes') + (wrong.length ? ' · ' + wrong.length : '')]].map(([id, l]) => `<button role="tab" class="${tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`).join('')}</div>
+  <div class="tabs" role="tablist">${[['units', t('units')]].concat(sub === 'computing' && S.counts[bkey(st, 'clickstart')] ? [['cs', 'Click Start']] : [], [['tests', t('tests')], ['mistakes', t('mistakes') + (wrong.length ? ' · ' + wrong.length : '')]]).map(([id, l]) => `<button role="tab" class="${tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`).join('')}</div>
   <div class="scroll nonav">${tiered() && c.qc != null ? `<div class="chips" style="padding:12px 20px 0">${[['core', t('core')], ['ext', t('extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
 };
 ACT.tab = v => { cur.args.tab = v; render(); };
@@ -425,6 +442,12 @@ ACT.unit = v => {
   startQuiz({ sub: cur.args.sub, mode: 'unit', unit: v });
 };
 ACT.mix = () => startQuiz({ sub: cur.args.sub, mode: 'mix' });
+ACT.csunit = v => {
+  const b = banks[bkey(S.stage, 'clickstart')];
+  if (b && ((b.locked && b.locked.units.includes(v)) || !b.bank.units.some(x => x.id === v))) { upsell(); return; }
+  startQuiz({ sub: 'clickstart', mode: 'unit', unit: v });
+};
+ACT.csmix = () => startQuiz({ sub: 'clickstart', mode: 'mix' });
 ACT.exam = v => startQuiz({ sub: cur.args.sub, mode: 'exam', exam: v });
 ACT.mistakes = () => startQuiz({ sub: cur.args.sub, mode: 'mistakes' });
 
