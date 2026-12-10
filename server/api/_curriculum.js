@@ -8,6 +8,7 @@ const SUBJECTS = {
   digital:    { en: 'Digital Literacy',         ar: 'الثقافة الرقمية',         icon: 'digital' },
   global:     { en: 'Global Perspectives',      ar: 'وجهات نظر عالمية',        icon: 'global' },
   humanities: { en: 'Humanities (Social Studies)', ar: 'الإنسانيات (الدراسات الاجتماعية)',        icon: 'humanities' },
+  clickstart: { en: 'Click Start',              ar: 'Click Start',              icon: 'computing' },
   art:        { en: 'Art & Design',             ar: 'الفن والتصميم',           icon: 'art' },
   music:      { en: 'Music',                    ar: 'الموسيقى',               icon: 'music' },
   pe:         { en: 'Physical Education',       ar: 'التربية البدنية',         icon: 'pe' },
@@ -56,6 +57,7 @@ const hasTiers = (b, st) => { const p = phaseOf(b, st); return !!(p && p.tiers);
 const stageName = (b, st, lang) => { const B = BOARDS[b] || BOARDS.cam, p = phaseOf(b, st); const L = p && (p.labels ? p.labels[Number(st)] : p.label); return L ? L[lang] || L.en : B.stageWord[lang] + ' ' + st; };
 const okBoard = b => Object.prototype.hasOwnProperty.call(BOARDS, b);
 const okStage = s => STAGES.includes(Number(s));
-const okSubject = (b, s, st) => okBoard(b) && (st == null ? BOARDS[b].subjects.concat(IGCSE_SUBJECTS, OL_SUBJECTS, AL_SUBJECTS).includes(s) : subjectsFor(b, st).includes(s));
+// Click Start (Cambridge University Press, levels 1-8) is a tab inside Computing
+const okSubject = (b, s, st) => s === 'clickstart' ? okSubject(b, 'computing', st) && (st == null || (Number(st) >= 1 && Number(st) <= 8)) : okBoard(b) && (st == null ? BOARDS[b].subjects.concat(IGCSE_SUBJECTS, OL_SUBJECTS, AL_SUBJECTS).includes(s) : subjectsFor(b, st).includes(s));
 if (typeof module !== 'undefined') module.exports = { SUBJECTS, BOARDS, SOON, STAGES, okBoard, okStage, okSubject, subjectsFor, hasTiers, stageName };
 if (typeof window !== 'undefined') window.IG_CURRICULUM = { SUBJECTS, BOARDS, SOON, STAGES, subjectsFor, hasTiers, stageName };
