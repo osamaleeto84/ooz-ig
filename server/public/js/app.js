@@ -50,10 +50,11 @@ const subsOf = (board, st) => CUR.subjectsFor(board || S.board, st || S.stage);
 const tiered = (st) => CUR.hasTiers(S.board, st || S.stage);
 const coreOnly = (st) => tiered(st) && S.tier === 'core';
 function tierView(r) {
-  if (!r || !r.bank || !coreOnly()) return r;
+  if (!r || !r.bank || !tiered()) return r;
+  if (!coreOnly()) return S.board === 'edx' ? { ...r, bank: { ...r.bank, exams: (r.bank.exams || []).filter(e => e.tier !== 'core') } } : r;
   return { ...r, bank: { ...r.bank, questions: r.bank.questions.filter(q => q.tier !== 'ext'), exams: (r.bank.exams || []).filter(e => e.tier !== 'ext') } };
 }
-const bkey = (st, sub) => 's' + st + '/' + sub;
+const bkey = (st, sub) => (S.board === 'edx' && S.counts && S.counts['edx/s' + st + '/' + sub] ? 'edx/' : '') + 's' + st + '/' + sub;
 let toastT = 0;
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
 function waLink(text) { if (!S.cfg.whatsapp) { toast(t('noWa')); return; } N.openUrl('https://wa.me/' + S.cfg.whatsapp + '?text=' + encodeURIComponent(text)); }
@@ -432,10 +433,10 @@ SCREENS.subject = a => {
      <div class="meta"><span><b>${unitsAll.length}</b> ${esc(t('units'))}</span><span><b>${total}</b> ${esc(t('questions'))}</span><span><b class="ltr">${pctAll}%</b></span></div></div>
   </div>
   <div class="tabs" role="tablist">${[['units', t('units')]].concat(sub === 'computing' && S.counts[bkey(st, 'clickstart')] ? [['cs', 'Click Start']] : [], [['tests', t('tests')], ['mistakes', t('mistakes') + (wrong.length ? ' · ' + wrong.length : '')]]).map(([id, l]) => `<button role="tab" class="${tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${esc(l)}</button>`).join('')}</div>
-  <div class="scroll nonav">${tiered() && c.qc != null ? `<div class="chips" style="padding:12px 20px 0">${[['core', t('core')], ['ext', t('extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
+  <div class="scroll nonav">${tiered() && c.qc != null ? `<div class="chips" style="padding:12px 20px 0">${[['core', t(S.board === 'edx' ? 'foundation' : 'core')], ['ext', t(S.board === 'edx' ? 'higher' : 'extended')]].map(([id, l]) => `<button class="chip ${S.tier === id ? 'gold' : ''}" data-a="setTier" data-v="${id}">${esc(l)}</button>`).join('')}</div>` : ''}<div class="list">${body}</div></div>`;
 };
 ACT.tab = v => { cur.args.tab = v; render(); };
-ACT.setTier = v => { S.tier = v === 'core' ? 'core' : 'ext'; LS.set('tier', S.tier); Object.keys(banks).forEach(k => { if (k.startsWith('s' + S.stage + '/')) delete banks[k]; }); toast(t(S.tier === 'core' ? 'core' : 'extended')); render(); };
+ACT.setTier = v => { S.tier = v === 'core' ? 'core' : 'ext'; LS.set('tier', S.tier); Object.keys(banks).forEach(k => { if (k.includes('s' + S.stage + '/')) delete banks[k]; }); toast(t(S.board === 'edx' ? (S.tier === 'core' ? 'foundation' : 'higher') : (S.tier === 'core' ? 'core' : 'extended'))); render(); };
 ACT.unit = v => {
   const b = banks[bkey(S.stage, cur.args.sub)];
   if (b && ((b.locked && b.locked.units.includes(v)) || !b.bank.units.some(x => x.id === v))) { upsell(); return; }
