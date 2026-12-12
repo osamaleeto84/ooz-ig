@@ -34,10 +34,11 @@ async function limit(key, max, minutes) {
   await q('update attempts set n=n+1 where k=$1', [key]);
 }
 const bankCache = {};
-function readBank(stage, subject) {
-  const k = 's' + stage + '/' + subject;
+function readBank(stage, subject, board) {
+  const edx = board === 'edx' && fs.existsSync(path.join(DATA, 'edx', 's' + stage, subject + '.json'));
+  const k = (edx ? 'edx/' : '') + 's' + stage + '/' + subject;
   if (!(k in bankCache)) {
-    const f = path.join(DATA, 's' + stage, subject + '.json');
+    const f = edx ? path.join(DATA, 'edx', 's' + stage, subject + '.json') : path.join(DATA, 's' + stage, subject + '.json');
     bankCache[k] = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
   }
   return bankCache[k];
@@ -96,7 +97,7 @@ const OPS = {
   async bank(b) {
     const stage = Number(b.stage), subject = String(b.subject || ''), board = String(b.board || 'cam');
     if (!C.okStage(stage) || !C.okSubject(board, subject, stage)) throw err('bad_request', 400);
-    const bank = readBank(stage, subject);
+    const bank = readBank(stage, subject, board);
     if (!bank) return { ready: false };
     let u = null;
     if (b.token) u = await session(b, false);

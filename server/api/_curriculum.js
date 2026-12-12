@@ -1,4 +1,4 @@
-// Boards, stages and subjects of Ooz IG. One question bank per stage and subject, shared by the boards that teach it.
+// Boards, stages and subjects of Ooz IG. Cambridge banks live in data/s{stage}; Pearson Edexcel banks (own units and papers) in data/edx/s{stage}.
 const SUBJECTS = {
   maths:      { en: 'Mathematics',              ar: 'الرياضيات',              icon: 'maths' },
   english:    { en: 'English',                  ar: 'اللغة الإنجليزية',        icon: 'english' },
@@ -34,6 +34,8 @@ const SUBJECTS = {
 };
 const IGCSE_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'combined', 'english', 'esl', 'arabic', 'french', 'ict', 'cs', 'business', 'economics', 'accounting', 'geography', 'history', 'global', 'envman', 'islamic', 'sociology'];
 const OL_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'combined', 'english', 'arabic', 'french', 'cs', 'business', 'economics', 'accounting', 'geography', 'history', 'global', 'envman', 'islamic', 'sociology'];
+// Pearson Edexcel International GCSE: no Environmental Management or Sociology; Global Citizenship (4GL1) instead of Global Perspectives
+const EDX_IGCSE_SUBJECTS = ['maths', 'addmaths', 'physics', 'chemistry', 'biology', 'combined', 'english', 'esl', 'arabic', 'french', 'ict', 'cs', 'business', 'economics', 'accounting', 'geography', 'history', 'islamic', 'global'];
 const AL_SUBJECTS = ['maths', 'furthermaths', 'physics', 'chemistry', 'biology', 'cs', 'ict', 'business', 'economics', 'accounting'];
 const BOARDS = {
   cam: { en: 'Cambridge International', ar: 'كامبريدج الدولية', short: 'Cambridge', stageWord: { en: 'Stage', ar: 'المرحلة' },
@@ -44,10 +46,10 @@ const BOARDS = {
     subjects: ['maths', 'english', 'esl', 'science', 'computing', 'digital', 'global', 'humanities', 'art', 'music', 'pe', 'wellbeing'] },
   edx: { en: 'Pearson Edexcel', ar: 'بيرسون إدكسل', short: 'Edexcel', stageWord: { en: 'Year', ar: 'السنة' },
     phases: [{ id: 'primary', en: 'iPrimary', ar: 'iPrimary', stages: [1, 2, 3, 4, 5, 6] }, { id: 'lower', en: 'iLowerSecondary', ar: 'iLowerSecondary', stages: [7, 8, 9] },
-      { id: 'igcse', en: 'International GCSE', ar: 'International GCSE', stages: [10], label: { en: 'International GCSE', ar: 'International GCSE' }, subjects: IGCSE_SUBJECTS, tiers: true },
+      { id: 'igcse', en: 'International GCSE', ar: 'International GCSE', stages: [10], label: { en: 'International GCSE', ar: 'International GCSE' }, subjects: EDX_IGCSE_SUBJECTS, tiers: true },
       { id: 'alevel', en: 'International AS & A Level', ar: 'International AS و A Level', stages: [11, 12], labels: { 11: { en: 'International AS', ar: 'International AS' }, 12: { en: 'International A Level (A2)', ar: 'International A Level (A2)' } }, subjects: AL_SUBJECTS }],
     subjects: ['maths', 'english', 'science', 'computing', 'global'],
-    rename: { global: { en: 'Global Citizenship', ar: 'المواطنة العالمية' }, addmaths: { en: 'Further Pure Mathematics', ar: 'الرياضيات البحتة الإضافية' }, combined: { en: 'Science (Double Award)', ar: 'العلوم (مزدوجة)' }, ict: { en: 'Information Technology', ar: 'تقنية المعلومات' }, english: { en: 'English Language', ar: 'اللغة الإنجليزية' } } }
+    rename: { global: { en: 'Global Citizenship', ar: 'المواطنة العالمية' }, addmaths: { en: 'Further Pure Mathematics', ar: 'الرياضيات البحتة الإضافية' }, combined: { en: 'Science (Double Award)', ar: 'العلوم (مزدوجة)' }, ict: { en: 'Information Technology', ar: 'تقنية المعلومات' }, english: { en: 'English Language A', ar: 'اللغة الإنجليزية (A)' } } }
 };
 const SOON = [];
 const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 11, 12];
@@ -58,6 +60,6 @@ const stageName = (b, st, lang) => { const B = BOARDS[b] || BOARDS.cam, p = phas
 const okBoard = b => Object.prototype.hasOwnProperty.call(BOARDS, b);
 const okStage = s => STAGES.includes(Number(s));
 // Click Start (Cambridge University Press, levels 1-8) is a tab inside Computing
-const okSubject = (b, s, st) => s === 'clickstart' ? okSubject(b, 'computing', st) && (st == null || (Number(st) >= 1 && Number(st) <= 8)) : okBoard(b) && (st == null ? BOARDS[b].subjects.concat(IGCSE_SUBJECTS, OL_SUBJECTS, AL_SUBJECTS).includes(s) : subjectsFor(b, st).includes(s));
+const okSubject = (b, s, st) => s === 'clickstart' ? okSubject(b, 'computing', st) && (st == null || (Number(st) >= 1 && Number(st) <= 8)) : okBoard(b) && (st == null ? BOARDS[b].subjects.concat(b === 'edx' ? EDX_IGCSE_SUBJECTS : IGCSE_SUBJECTS.concat(OL_SUBJECTS), AL_SUBJECTS).includes(s) : subjectsFor(b, st).includes(s));
 if (typeof module !== 'undefined') module.exports = { SUBJECTS, BOARDS, SOON, STAGES, okBoard, okStage, okSubject, subjectsFor, hasTiers, stageName };
 if (typeof window !== 'undefined') window.IG_CURRICULUM = { SUBJECTS, BOARDS, SOON, STAGES, subjectsFor, hasTiers, stageName };
