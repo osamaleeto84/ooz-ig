@@ -256,7 +256,7 @@
     if (f.m === 'y=-x') P.line(X(a), Y(b), X(b), Y(a), C.ask, 2.4, '7 5');
     if (f.mLbl) P.text(X(b) - 4, Y(b) + 12, f.mLbl, C.ask, 12, 'end');
     if (f.seg) P.line(X(pts[0][0]), Y(pts[0][1]), X(pts[1][0]), Y(pts[1][1]), C.acc, 2);
-    pts.forEach(p => { P.dot(X(p[0]), Y(p[1]), C.acc, 4.5); if (p[2]) { const rt = X(p[0]) > 190; P.text(X(p[0]) + (rt ? -9 : 9), Y(p[1]) - 11, p[2], C.acc, 13, rt ? 'end' : 'start', 800); } });
+    pts.forEach(p => { P.dot(X(p[0]), Y(p[1]), C.acc, 4.5); if (p[2] && String(p[2]).length > 2) P.text(X(p[0]), Y(p[1]) - 13, p[2], C.acc, 12, 'middle', 800); else if (p[2]) { const rt = X(p[0]) > 190; P.text(X(p[0]) + (rt ? -9 : 9), Y(p[1]) - 11, p[2], C.acc, 13, rt ? 'end' : 'start', 800); } });
     return P.svg();
   };
   // robot on a square grid: w×h squares, start [x,y], facing dir
@@ -472,6 +472,24 @@
       if (S[0]) P.side(T[0], T[1], S[0], cen, col(S[0])); if (S[1]) P.side(T[1], T[2], S[1], cen, col(S[1]));
     });
     return P.svg(NTS);
+  };
+
+  K.picto = (f) => { // rows [[label, count]], key text
+    const rows = f.rows || [], P = new Pen(300, 40 + rows.length * 40);
+    const sym = (x, y) => { P.circle(x, y, 11, C.acc, 'rgba(227,192,122,.25)', 2); P.dot(x - 4, y - 3, C.acc, 1.8); P.dot(x + 4, y - 3, C.acc, 1.8); P.path(`M${x - 5},${y + 3} Q${x},${y + 8} ${x + 5},${y + 3}`, C.acc, 'none', 1.6); };
+    rows.forEach(([l, n], i) => { const y = 24 + i * 40; P.text(14, y, l, C.ink, 13, 'start', 700); for (let k = 0; k < n; k++) sym(110 + k * 28, y); P.line(10, y + 20, 290, y + 20, 'rgba(246,241,231,.12)', 1); });
+    const ky = 24 + rows.length * 40; sym(24, ky); P.text(42, ky, '= ' + f.key, C.dim, 12, 'start', 700);
+    return P.svg();
+  };
+  K.climate = (f) => { // monthly temperature line over rainfall bars
+    const T = f.temp, Rn = f.rain, P = new Pen(330, 230), x0 = 44, x1 = 290, y0 = 190, H = 160, bw = (x1 - x0) / 12, rmax = Math.max(400, Math.ceil(Math.max(...Rn) / 100) * 100), tmin = 0, tmax = 40;
+    for (let v = 0; v <= rmax; v += rmax / 4) { const y = y0 - v / rmax * H; P.line(x0, y, x1, y, 'rgba(246,241,231,.1)', 1); P.text(x1 + 6, y, v, C.ask, 9, 'start', 600); }
+    for (let v = tmin; v <= tmax; v += 10) P.text(x0 - 6, y0 - (v - tmin) / (tmax - tmin) * H, v, C.acc, 9, 'end', 600);
+    Rn.forEach((r, i) => P.o.push(`<rect x="${f1(x0 + i * bw + 2)}" y="${f1(y0 - r / rmax * H)}" width="${f1(bw - 4)}" height="${f1(r / rmax * H)}" fill="rgba(127,211,196,.45)"/>`));
+    P.path('M' + T.map((t, i) => `${f1(x0 + (i + .5) * bw)},${f1(y0 - (t - tmin) / (tmax - tmin) * H)}`).join(' L'), C.acc, 'none', 2.4);
+    'JFMAMJJASOND'.split('').forEach((m, i) => P.text(x0 + (i + .5) * bw, y0 + 12, m, C.dim, 10, 'middle', 700));
+    P.line(x0, y0, x1, y0, C.ink, 1.6); P.text(x0 - 4, 14, '°C', C.acc, 10, 'end', 800); P.text(x1 + 6, 14, 'mm', C.ask, 10, 'start', 800);
+    return P.svg();
   };
 
   function render(fig) {
