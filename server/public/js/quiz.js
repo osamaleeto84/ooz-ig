@@ -17,7 +17,8 @@ const okShort = (acc, keys, val) => (acc || []).some(x => same(x, val)) || (keys
 function fmtNum(a) {
   const v = Number(a); if (!isFinite(v) || v === 0) return String(a);
   const m = Math.abs(v);
-  if (m >= 1e6 || m < 1e-3) { const [c, e] = v.toExponential(2).split('e'); return `${Number(c)} × 10^${Number(e)}`; }
+  if (m >= 1e7 || m < 1e-3) { const [c, e] = v.toExponential(2).split('e'); return `${Number(c)} × 10${String(Number(e)).replace(/./g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(d)])}`; }
+  if (Number.isInteger(v) && m >= 10000) return v.toLocaleString('en-US');
   return String(Number(v.toPrecision(6)));
 }
 function parseNum(s) {
