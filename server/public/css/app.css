@@ -318,3 +318,4 @@ select.inp option{background:#0B2725;color:var(--ivory)}
 .marks button{min-width:44px}
 .fillq input{max-width:calc(100% - 20px)}
 .fillq.notes input{width:min(100%,320px);text-align:left}
+.qfig{margin:14px -6px 2px;padding:10px 6px;border-radius:18px;background:rgba(3,12,11,.45);border:1px solid rgba(246,241,231,.08)}.qfig svg{max-height:300px}
