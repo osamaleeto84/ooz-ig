@@ -229,11 +229,11 @@ function feedback(run, q, s) {
   const title = ok ? [t('right'), t('right2'), t('right3')][run.i % 3] : part ? t('partial') + ' · ' + Math.round(g * 100) + '%' : t('wrong');
   let body = '';
   if (!ok) {
-    if (q.type === 'mcq') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.opts[q.a])}<br>`;
-    if (q.type === 'tf') body += `<b>${esc(t('correctIs'))}</b> ${q.a ? 'True' : 'False'}<br>${q.fix ? `<b>${esc(t('correction'))}</b> ${esc(q.fix)}<br>` : ''}`;
-    if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> ${esc(fmtNum(q.a))}${q.unit_label ? ' ' + esc(q.unit_label) : ''}<br>`;
-    if (q.type === 'short') body += `<b>${esc(t('correctIs'))}</b> ${esc(q.a[0])}<br>`;
-    if (q.type === 'fill') body += q.pool ? `<b>${esc(t('acceptable'))}</b><br>${q.pool.map(p => '• ' + esc(p.a[0])).join('<br>')}<br>` : `<b>${esc(t('correctIs'))}</b> ${q.a.map(x => esc(x[0])).join(' · ')}<br>`;
+    if (q.type === 'mcq') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(q.opts[q.a])}</bdi><br>`;
+    if (q.type === 'tf') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${q.a ? 'True' : 'False'}</bdi><br>${q.fix ? `<b>${esc(t('correction'))}</b> <bdi dir="ltr">${esc(q.fix)}</bdi><br>` : ''}`;
+    if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(fmtNum(q.a))}${q.unit_label ? ' ' + esc(q.unit_label) : ''}</bdi><br>`;
+    if (q.type === 'short') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(q.a[0])}</bdi><br>`;
+    if (q.type === 'fill') body += q.pool ? `<b>${esc(t('acceptable'))}</b><br>${q.pool.map(p => '• ' + esc(p.a[0])).join('<br>')}<br>` : `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${q.a.map(x => esc(x[0])).join(' · ')}</bdi><br>`;
   }
   if (q.type === 'essay') body += `<b>${esc(t('model'))}:</b> ${nl(q.model)}<br>`;
   if (q.explain) body += esc(q.explain);

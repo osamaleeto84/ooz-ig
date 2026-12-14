@@ -55,7 +55,7 @@
     },
     svg(note) {
       if (note) this.text(this.w - 6, this.h - 8, note, C.dim, 10, 'end', 600, true);
-      return `<svg class="figsvg" viewBox="0 0 ${this.w} ${this.h}" xmlns="http://www.w3.org/2000/svg" role="img" font-family="Manrope, Alexandria, sans-serif" style="width:100%;max-width:${Math.max(240, this.w)}px;height:auto;display:block;margin:0 auto">${this.o.join('')}</svg>`;
+      return `<svg class="figsvg" viewBox="0 0 ${this.w} ${this.h}" xmlns="http://www.w3.org/2000/svg" role="img" direction="ltr" font-family="Manrope, Alexandria, sans-serif" style="direction:ltr;unicode-bidi:isolate;width:100%;max-width:${Math.max(240, this.w)}px;height:auto;display:block;margin:0 auto">${this.o.join('')}</svg>`;
     }
   };
   function unit(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; }
