@@ -35,7 +35,12 @@ const fail = e => {
   if (e.detail) { const h = hint(e.detail); modal(`<h3>حدث خطأ في الخادم</h3>${h ? `<p style="line-height:1.7">${esc(h)}</p>` : ''}<label>التفاصيل</label><div class="cred" style="font:500 13px Manrope,monospace;text-align:left;word-break:break-word">${esc(e.detail)}</div><div class="acts"><button class="btn g" data-close>إغلاق</button></div>`); return; }
   toast('حدث خطأ: ' + (e.code || ''));
 };
-function wa(phone, text) { const p = String(phone || '').replace(/[^\d]/g, ''); if (!p) { toast('لا يوجد رقم واتساب'); return; } N.openUrl('https://wa.me/' + p + '?text=' + encodeURIComponent(text)); }
+// 00249… and +249… are the same number: wa.me wants the digits after the country code sign only
+function normPhone(p) { p = String(p || '').replace(/[^\d+]/g, ''); if (p.startsWith('00')) p = '+' + p.slice(2); return p.replace(/(?!^)\+/g, ''); }
+const CURS = [['usd', 'دولار', '$'], ['egp', 'جنيه مصري', 'ج.م'], ['sdg', 'جنيه سوداني', 'ج.س']];
+function feeTxt(stage) { const f = ((settings || {}).fees || {})[stage] || {}; return CURS.filter(([c]) => f[c] > 0).map(([c, , sym]) => c === 'usd' ? '$' + Number(f[c]).toLocaleString('en-US') : Number(f[c]).toLocaleString('en-US') + ' ' + sym).join(' · '); }
+function guessCur(phone) { const d = normPhone(phone).replace(/\D/g, ''); return d.startsWith('249') ? 'sdg' : d.startsWith('20') ? 'egp' : 'usd'; }
+function wa(phone, text) { const p = normPhone(phone).replace(/\D/g, ''); if (!p) { toast('لا يوجد رقم واتساب'); return; } N.openUrl('https://wa.me/' + p + '?text=' + encodeURIComponent(text)); }
 function credMsg(c) {
   return `مرحباً ${c.name}،\nتم تفعيل حسابك في Ooz IG 🎉\n\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}\n\nستُطلب منك كلمة مرور جديدة بعد أول دخول.\n\nHello ${c.name}, your Ooz IG account is active.\nUsername: ${c.username}\nPassword: ${c.password}\nYou will be asked to choose a new password after signing in.`;
 }
@@ -76,7 +81,7 @@ function requests() {
   if (!list) return seg + '<div class="empty">جارٍ التحميل…</div>';
   if (!list.length) return seg + '<div class="empty">لا توجد طلبات.</div>';
   return seg + list.map(r => `<div class="card item" data-id="${r.id}"><div class="main"><h3>${esc(r.name)}</h3>
-    <div class="meta"><span class="ltr">${esc(r.contact)}</span>${r.email ? ' · <span class="ltr">' + esc(r.email) + '</span>' : ''}${r.country ? ' · ' + esc(r.country) : ''}<br>${esc(stageTxt(r.board, r.stage))}${priceTxt(r.stage) ? ' · السعر: ' + esc(priceTxt(r.stage)) : ''} · ${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ''}${r.note ? '<br>السبب: ' + esc(r.note) : ''}</div></div>
+    <div class="meta"><span class="ltr">${esc(normPhone(r.contact))}</span>${r.email ? ' · <span class="ltr">' + esc(r.email) + '</span>' : ''}${r.country ? ' · ' + esc(r.country) : ''}<br>${esc(stageTxt(r.board, r.stage))}${feeTxt(r.stage) ? ' · السعر: <bdi>' + esc(feeTxt(r.stage)) + '</bdi> · عملته المتوقعة: ' + esc((CURS.find(x => x[0] === guessCur(r.contact)) || [])[1] || '') : priceTxt(r.stage) ? ' · السعر: ' + esc(priceTxt(r.stage)) : ''} · ${fmt(r.created_at)}${r.username ? ' · <span class="ltr">' + esc(r.username) + '</span>' : ''}${r.note ? '<br>السبب: ' + esc(r.note) : ''}</div></div>
     ${st === 'pending' ? `<div class="acts"><button class="btn s" data-act="approve">قبول وإنشاء حساب</button><button class="btn s g" data-act="waAsk">واتساب</button><button class="btn s r" data-act="reject">رفض</button></div>` : `<div class="acts"><button class="btn s g" data-act="waAsk">واتساب</button></div>`}</div>`).join('');
 }
 function users() {
@@ -102,6 +107,14 @@ function settingsView() {
   const s = settings; if (!s) return '<div class="empty">جارٍ التحميل…</div>';
   return `<div class="card"><h3 style="margin:0">الاشتراك والدفع</h3>
     <label>رقم واتساب (مع رمز الدولة)</label><input class="inp ltr" id="s-wa" value="${esc(s.whatsapp)}" placeholder="201553483027">
+    <details class="prices" open><summary>الأسعار بالعملات لكل مرحلة <span class="meta">(أرقام فقط — تظهر للطالب فور إرسال طلبه)</span></summary>
+    <div class="row prow" style="font-weight:700"><div>المرحلة</div><div>دولار $</div><div>جنيه مصري</div><div>جنيه سوداني</div></div>
+    ${CUR.STAGES.map(n => { const f = (s.fees || {})[n] || {}; return `<div class="row prow"><div style="align-self:center">${esc(CUR.stageName('cam', n, 'en'))}</div>${CURS.map(([c]) => `<div><input class="inp ltr" inputmode="decimal" id="s-f${n}-${c}" value="${esc(f[c] || '')}"></div>`).join('')}</div>`; }).join('')}
+    </details>
+    <details class="prices" open><summary>طريقة الدفع لكل عملة <span class="meta">(رقم الحساب أو المحفظة وخطوات الدفع)</span></summary>
+    ${CURS.map(([c, name]) => { const p = (s.payBy || {})[c] || {}; return `<div class="row prow"><div><label>${name} — بالعربية</label><textarea class="inp" id="s-b${c}-ar" rows="3">${esc(p.ar || '')}</textarea></div><div><label>${name} — English</label><textarea class="inp ltr" id="s-b${c}-en" rows="3">${esc(p.en || '')}</textarea></div></div>`; }).join('')}
+    </details>
+    <p class="meta" style="margin:12px 0 0">السعر النصي وطريقة الدفع العامة أدناه يُستخدمان فقط إذا لم تُحدَّد أسعار بالعملات للمرحلة.</p>
     <div class="row"><div><label>السعر العام بالعربية</label><input class="inp" id="s-par" value="${esc(s.price.ar)}" placeholder="مثال: 60 دولاراً في السنة"></div><div><label>General price (English)</label><input class="inp ltr" id="s-pen" value="${esc(s.price.en)}" placeholder="e.g. $60 per year"></div></div>
     <details class="prices"${Object.keys(s.prices || {}).length ? ' open' : ''}><summary>سعر لكل مرحلة <span class="meta">(اتركه فارغاً ليُستخدم السعر العام)</span></summary>
     ${CUR.STAGES.map(n => { const p = (s.prices || {})[n] || {}; return `<div class="row prow"><div><label>${esc(CUR.stageName('cam', n, 'en'))}</label><input class="inp" id="s-p${n}-ar" value="${esc(p.ar || '')}" placeholder="${esc(s.price.ar || 'بالعربية')}"></div><div><label class="ltr" style="visibility:hidden">.</label><input class="inp ltr" id="s-p${n}-en" value="${esc(p.en || '')}" placeholder="${esc(s.price.en || 'English')}"></div></div>`; }).join('')}
@@ -156,7 +169,7 @@ const ACT = {
       bg.querySelector('#ok').onclick = async () => { try { await api('aReject', { id: r.id, note: bg.querySelector('#nt').value }); bg.remove(); load(); } catch (e) { fail(e); } };
     });
   },
-  waAsk(el) { const r = rowOf(el, data.req); wa(r.contact, `مرحباً ${r.name}، بخصوص طلب حسابك في Ooz IG (${stageTxt(r.board, r.stage)}).`); },
+  waAsk(el) { const r = rowOf(el, data.req); const f = ((settings || {}).fees || {})[r.stage] || {}, c = guessCur(r.contact), cs = CURS.find(x => x[0] === c), amt = f[c] > 0 ? (c === 'usd' ? '$' + f[c] : f[c] + ' ' + cs[2]) : ''; wa(r.contact, `مرحباً ${r.name}، بخصوص طلب حسابك في Ooz IG (${stageTxt(r.board, r.stage)}).` + (amt ? `\nقيمة الاشتراك: ${amt}.` + ((((settings || {}).payBy || {})[c] || {}).ar ? `\nطريقة الدفع:\n${settings.payBy[c].ar}` : '') : '')); },
   async renew(el) { const u = rowOf(el, data.users); if (!confirm('تجديد اشتراك ' + u.name + ' سنة كاملة؟')) return; try { await api('aUserUpdate', { id: u.id, extendDays: 365 }); toast('تم التجديد'); loadUsers(); } catch (e) { fail(e); } },
   edit(el) {
     const u = rowOf(el, data.users);
@@ -185,7 +198,7 @@ function newUser() {
 async function saveSettings() {
   const v = id => app.querySelector('#' + id).value;
   try {
-    const r = await api('aSaveSettings', { settings: { whatsapp: v('s-wa'), price: { ar: v('s-par'), en: v('s-pen') }, prices: Object.fromEntries(CUR.STAGES.map(n => [n, { ar: v('s-p' + n + '-ar'), en: v('s-p' + n + '-en') }])), payInfo: { ar: v('s-iar'), en: v('s-ien') }, freeUnits: Number(v('s-free')), years: Number(v('s-years')), latest: v('s-latest'), minVersion: v('s-min'), downloads: { android: v('s-dla'), windows: v('s-dlw') } } });
+    const r = await api('aSaveSettings', { settings: { whatsapp: v('s-wa'), price: { ar: v('s-par'), en: v('s-pen') }, prices: Object.fromEntries(CUR.STAGES.map(n => [n, { ar: v('s-p' + n + '-ar'), en: v('s-p' + n + '-en') }])), payInfo: { ar: v('s-iar'), en: v('s-ien') }, fees: Object.fromEntries(CUR.STAGES.map(n => [n, Object.fromEntries(CURS.map(([c]) => [c, v('s-f' + n + '-' + c)]))])), payBy: Object.fromEntries(CURS.map(([c]) => [c, { ar: v('s-b' + c + '-ar'), en: v('s-b' + c + '-en') }])), freeUnits: Number(v('s-free')), years: Number(v('s-years')), latest: v('s-latest'), minVersion: v('s-min'), downloads: { android: v('s-dla'), windows: v('s-dlw') } } });
     settings = r.settings; toast('تم حفظ الإعدادات'); render();
   } catch (e) { fail(e); }
 }

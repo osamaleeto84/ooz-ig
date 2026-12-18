@@ -111,7 +111,7 @@ SCREENS.request = a => {
   const B = window.IG_CURRICULUM.BOARDS, board = a.board || S.board || 'cam', stage = a.stage || S.stage || 1;
   a.board = board; a.stage = stage;
   return `${A.top(t('reqTitle'))}<div class="scroll nonav"><div class="pad">
-   ${A.priceFor(stage) ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): ${esc(A.priceFor(stage))}</span></div>` : ''}
+   ${A.feesFor(stage).length ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): <b>${A.feesFor(stage).map(f => '<bdi>' + esc(f.txt) + '</bdi>').join(' · ')}</b></span></div>` : A.priceFor(stage) ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): ${esc(A.priceFor(stage))}</span></div>` : ''}
    <label class="lbl" for="rn">${esc(t('fullName'))}</label><input class="inp" id="rn" placeholder="${esc(t('fullNameP'))}" value="${esc(a.name || '')}" autocomplete="name">
    <label class="lbl" for="rc">${esc(t('whatsapp'))}</label><input class="inp ltr" id="rc" inputmode="tel" placeholder="${esc(t('whatsappP'))}" value="${esc(a.contact || '')}" autocomplete="tel">
    <label class="lbl" for="re">${esc(t('email'))}</label><input class="inp ltr" id="re" inputmode="email" value="${esc(a.email || '')}" autocomplete="email">
@@ -126,10 +126,11 @@ ACT.rStage = v => { keepForm(); A.cur.args.stage = Number(v); A.render(); };
 ACT.sendReq = async () => {
   keepForm(); const a = A.cur.args;
   if (a.name.trim().split(/\s+/).length < 2) { A.toast(t('nameErr')); return; }
-  if (!/^\+?\d{7,15}$/.test(a.contact.replace(/[\s\-()]/g, ''))) { A.toast(t('contactErr')); return; }
+  a.contact = A.normPhone(a.contact);
+  if (!/^\+?\d{7,15}$/.test(a.contact)) { A.toast(t('contactErr')); return; }
   try {
-    const r = await A.api('requestAccount', { name: a.name, contact: a.contact.replace(/[\s\-()]/g, ''), email: a.email, country: a.country, board: a.board, stage: a.stage });
-    S.reqCode = r.code; LS.set('reqCode', r.code); LS.set('reqName', a.name); LS.set('reqStage', a.stage);
+    const r = await A.api('requestAccount', { name: a.name, contact: a.contact, email: a.email, country: a.country, board: a.board, stage: a.stage });
+    S.reqCode = r.code; LS.set('reqCode', r.code); LS.set('reqName', a.name); LS.set('reqStage', a.stage); LS.set('reqBoard', a.board); LS.set('reqContact', a.contact); LS.set('reqCur', A.guessCur(a.contact));
     A.go('status', { fresh: true }, { replace: true });
   } catch (e) { A.toast(t(e.code === 'name' ? 'nameErr' : e.code === 'contact' ? 'contactErr' : e.code === 'email' ? 'emailErr' : e.code === 'too_many' ? 'tooMany' : e.code === 'net' ? 'netErr' : 'err')); }
 };
@@ -142,15 +143,35 @@ SCREENS.status = a => {
    ${a.fresh ? `<p class="muted" style="text-align:center;font-size:13.5px;line-height:1.6">${esc(t('reqSentP'))}</p>` : ''}
    <label class="lbl">${esc(t('yourCode'))}</label><div class="code-box">${esc(code || '')}</div>
    <div class="row" style="margin-top:8px"><button class="btn ghost" data-a="copyCode">${svg('copy')} ${esc(t('copy'))}</button></div>
-   ${A.priceFor(LS.get('reqStage', S.stage)) ? `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="kv"><span>${esc(t('price'))}</span><b>${esc(A.priceFor(LS.get('reqStage', S.stage)))}</b></div>${S.cfg.payInfo && S.cfg.payInfo[S.lang] ? `<div style="padding:10px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line"><span class="muted">${esc(t('payHow'))}:</span><br>${esc(S.cfg.payInfo[S.lang])}</div>` : ''}</div>` : ''}
+   ${st !== 'approved' && A.feesFor(LS.get('reqStage', S.stage)).length ? autoReply() : A.priceFor(LS.get('reqStage', S.stage)) ? `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="kv"><span>${esc(t('price'))}</span><b>${esc(A.priceFor(LS.get('reqStage', S.stage)))}</b></div>${S.cfg.payInfo && S.cfg.payInfo[S.lang] ? `<div style="padding:10px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line"><span class="muted">${esc(t('payHow'))}:</span><br>${esc(S.cfg.payInfo[S.lang])}</div>` : ''}</div>` : ''}
    ${st ? `<div class="banner ${st === 'approved' ? 'gold' : st === 'rejected' || st === 'missing' ? 'warn' : 'gold'}" style="margin:14px 0 0;width:100%"><span>${esc(msg)}</span></div>` : ''}
    <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-    ${st === 'approved' ? `<button class="btn" data-a="toLogin">${esc(t('signIn'))}</button>` : `<button class="btn wa" data-a="waReq">${svg('wa')} ${esc(t('sendWa'))}</button>`}
+    ${st === 'approved' ? `<button class="btn" data-a="toLogin">${esc(t('signIn'))}</button>` : `<button class="btn wa" data-a="waReq">${svg('wa')} ${esc(A.feesFor(LS.get('reqStage', S.stage)).length ? t('payDone') : t('sendWa'))}</button>`}
     <button class="btn ghost" data-a="checkReq">${svg('refresh')} ${esc(t('checkStatus'))}</button>
     ${st === 'rejected' || st === 'missing' ? `<button class="btn ghost" data-a="toReq">${esc(t('requestAcc'))}</button>` : ''}</div></div></div>`;
 };
+// the automatic reply to a new request: the price of the stage in each currency and how to pay in it
+function autoReply() {
+  const stage = LS.get('reqStage', S.stage), board = LS.get('reqBoard', S.board || 'cam'), fees = A.feesFor(stage);
+  let cur = LS.get('reqCur', 'usd'); if (!fees.some(f => f.c === cur)) cur = fees[0].c;
+  const f = fees.find(x => x.c === cur), how = ((S.cfg.payBy || {})[cur] || {})[S.lang] || ((S.cfg.payBy || {})[cur] || {}).ar || ((S.cfg.payBy || {})[cur] || {}).en || '';
+  const first = String(LS.get('reqName', '')).trim().split(/\s+/)[0] || '';
+  return `<div class="card" style="padding:16px;margin-top:14px">
+   <div style="display:flex;gap:10px;align-items:flex-start"><img src="${IMG('waving')}" alt="" style="width:54px;flex:none"><div><b style="font-size:16px">${esc(t('autoHi', { n: '\u2068' + first + '\u2069' }))}</b>
+   <div class="muted" style="font-size:13.5px;line-height:1.6;margin-top:2px">${esc(t('autoP', { s: '\u2068' + window.IG_CURRICULUM.stageName(board, stage, S.lang) + '\u2069' }))}</div></div></div>
+   <div class="seg" style="margin-top:12px">${fees.map(x => `<button class="${x.c === cur ? 'on' : ''}" data-a="pickCur" data-v="${x.c}">${esc(x.name)}</button>`).join('')}</div>
+   <div class="kv" style="margin-top:12px"><span>${esc(t('amount'))}</span><b style="font-size:22px;color:var(--gold1)"><bdi>${esc(f.txt)}</bdi></b></div>
+   <label class="lbl" style="margin-top:10px">${esc(t('payHow'))}</label>
+   <div style="font-size:13.5px;line-height:1.7;white-space:pre-line">${esc(how || t('noPayHow'))}</div></div>`;
+}
+ACT.pickCur = v => { LS.set('reqCur', v); A.render(); };
 ACT.copyCode = () => { Promise.resolve(N.copy(S.reqCode || '')).then(() => A.toast(t('copied'))); };
-ACT.waReq = () => A.waLink(t('waReq', { c: S.reqCode, n: LS.get('reqName', '') }));
+ACT.waReq = () => {
+  const stage = LS.get('reqStage', S.stage), fees = A.feesFor(stage);
+  if (!fees.length) { A.waLink(t('waReq', { c: S.reqCode, n: LS.get('reqName', '') })); return; }
+  let cur = LS.get('reqCur', 'usd'); if (!fees.some(f => f.c === cur)) cur = fees[0].c; const f = fees.find(x => x.c === cur);
+  A.waLink(t('waPaid', { c: S.reqCode, n: LS.get('reqName', ''), s: window.IG_CURRICULUM.stageName(LS.get('reqBoard', S.board || 'cam'), stage, S.lang), a: f.txt, cur: f.name }));
+};
 ACT.checkReq = async () => {
   try { const r = await A.api('requestStatus', { code: S.reqCode }); Object.assign(A.cur.args, { status: r.status, note: r.note, username: r.username, fresh: false }); A.render(); }
   catch (e) { if (e.code === 'not_found') { A.cur.args.status = 'missing'; A.render(); } else A.toast(e.code === 'net' ? t('netErr') : t('err')); }

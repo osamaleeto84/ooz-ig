@@ -8,11 +8,16 @@ const C = require('./_curriculum');
 const DATA = path.join(__dirname, '..', 'data');
 const DEFAULTS = {
   whatsapp: '', price: { en: '', ar: '' }, prices: {}, payInfo: { en: '', ar: '' },
+  // a price per stage in each currency, and how to pay in each currency (the automatic reply to a new request)
+  fees: {}, payBy: { usd: { en: '', ar: '' }, egp: { en: '', ar: '' }, sdg: { en: '', ar: '' } },
   freeUnits: 1, years: 1, minVersion: '1.0.0', latest: '1.0.0', downloads: { android: '', windows: '' }
 };
 const err = (code, status = 200) => Object.assign(new Error(code), { code, status });
 const now = () => new Date();
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+// a phone number with its country code: spaces and dashes dropped, a leading 00 is the same as + (00249… = +249…)
+const normPhone = s => { let p = String(s == null ? '' : s).replace(/[^\d+]/g, ''); if (p.startsWith('00')) p = '+' + p.slice(2); return p.replace(/(?!^)\+/g, ''); };
+const CURS = ['usd', 'egp', 'sdg'];
 const clean = (s, n = 120) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
 // ---------- helpers ----------
@@ -88,7 +93,7 @@ const OPS = {
   async config() {
     let s = DEFAULTS;
     try { s = await settings(); } catch (e) { console.error('settings', e.message); }
-    return { whatsapp: s.whatsapp, price: s.price, prices: s.prices || {}, payInfo: s.payInfo, freeUnits: s.freeUnits, minVersion: s.minVersion, latest: s.latest, downloads: s.downloads };
+    return { whatsapp: s.whatsapp, price: s.price, prices: s.prices || {}, payInfo: s.payInfo, fees: s.fees || {}, payBy: s.payBy || DEFAULTS.payBy, freeUnits: s.freeUnits, minVersion: s.minVersion, latest: s.latest, downloads: s.downloads };
   },
   async curriculum() {
     const idx = readIndex();
@@ -110,7 +115,7 @@ const OPS = {
       locked: { units: bank.units.filter(x => !free.has(x.id)).map(x => x.id), questions: bank.questions.length, exams: (bank.exams || []).length } };
   },
   async requestAccount(b, ctx) {
-    const name = clean(b.name, 80), contact = clean(b.contact, 30).replace(/[^\d+]/g, ''), email = clean(b.email, 120), country = clean(b.country, 60);
+    const name = clean(b.name, 80), contact = normPhone(clean(b.contact, 30)), email = clean(b.email, 120), country = clean(b.country, 60);
     const board = String(b.board), stage = Number(b.stage);
     if (name.split(/\s+/).length < 2) throw err('name');
     if (!/^\+?\d{7,15}$/.test(contact)) throw err('contact');
@@ -211,7 +216,7 @@ const OPS = {
     admin(b);
     const name = clean(b.name, 80);
     if (!name || !C.okBoard(b.board) || !C.okStage(b.stage)) throw err('bad_request', 400);
-    const acc = await createUser({ name, contact: clean(b.contact, 30), email: clean(b.email, 120), country: clean(b.country, 60), board: b.board, stage: Number(b.stage), years: Number(b.years) || 1 });
+    const acc = await createUser({ name, contact: normPhone(clean(b.contact, 30)), email: clean(b.email, 120), country: clean(b.country, 60), board: b.board, stage: Number(b.stage), years: Number(b.years) || 1 });
     return { ...acc, name };
   },
   async aUsers(b) {
@@ -249,7 +254,13 @@ const OPS = {
     admin(b);
     const s = b.settings || {};
     const put = (k, v) => q('insert into settings(k,v) values($1,$2) on conflict (k) do update set v=$2', [k, JSON.stringify(v)]);
-    if ('whatsapp' in s) await put('whatsapp', String(s.whatsapp).replace(/[^\d]/g, '').slice(0, 15));
+    if ('whatsapp' in s) await put('whatsapp', normPhone(s.whatsapp).replace(/\D/g, '').slice(0, 15));
+    if (s.fees && typeof s.fees === 'object') {  // numbers only: { stage: { usd, egp, sdg } }
+      const F = {};
+      for (const st of C.STAGES) { const v = s.fees[st] || {}, o = {}; for (const c of CURS) { const n = Number(String(v[c] == null ? '' : v[c]).replace(/[^\d.]/g, '')); if (n > 0 && n < 1e9) o[c] = Math.round(n * 100) / 100; } if (Object.keys(o).length) F[st] = o; }
+      await put('fees', F);
+    }
+    if (s.payBy && typeof s.payBy === 'object') { const B = {}; for (const c of CURS) { const v = s.payBy[c] || {}; const ml = x => String(x == null ? '' : x).replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 600); B[c] = { en: ml(v.en), ar: ml(v.ar) }; } await put('payBy', B); }
     for (const k of ['price', 'payInfo']) if (s[k]) await put(k, { en: clean(s[k].en, 400), ar: clean(s[k].ar, 400) });
     if (s.prices && typeof s.prices === 'object') {  // a price per stage (1–12); an empty stage uses the general price
       const P = {};

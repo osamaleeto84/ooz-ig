@@ -1,7 +1,7 @@
 /* Ooz IG student app: trial, account requests, sign-in, subjects, practice of every question type, tests, mistakes and progress. */
 (function () {
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const CUR = window.IG_CURRICULUM, I18N = window.IG_I18N, API = window.IG_API;
 const N = window.N || { openUrl: u => window.open(u, '_blank'), copy: t => navigator.clipboard.writeText(t), deviceName: () => 'Browser', native: false };
 const Snd = window.Snd || { tap() {}, ok() {}, no() {}, done() {}, on: false };
@@ -357,6 +357,15 @@ AFTER.home = () => {
 ACT.openSub = v => { if (!S.counts[bkey(S.stage, v)]) { toast(t('comingSoonSubj')); return; } go('subject', { sub: v, tab: 'units' }); };
 ACT.openUnit = v => { const [sub, unit] = v.split('|'); startQuiz({ sub, mode: 'unit', unit }); };
 ACT.upsell = () => upsell();
+// prices in currencies (US dollar, Egyptian pound, Sudanese pound) set per stage in the admin app
+const CURS = ['usd', 'egp', 'sdg'];
+const CURN = { usd: { ar: 'دولار أمريكي', en: 'US dollar' }, egp: { ar: 'جنيه مصري', en: 'Egyptian pound' }, sdg: { ar: 'جنيه سوداني', en: 'Sudanese pound' } };
+function fmtFee(c, n) { const v = Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); return c === 'usd' ? '$' + v : S.lang === 'ar' ? v + ' ' + (c === 'egp' ? 'ج.م' : 'ج.س') : (c === 'egp' ? 'EGP ' : 'SDG ') + v; }
+function feesFor(stage) { const f = (S.cfg.fees || {})[stage] || {}; return CURS.filter(c => f[c] > 0).map(c => ({ c, n: f[c], txt: fmtFee(c, f[c]), name: CURN[c][S.lang] || CURN[c].en })); }
+// a phone number with its country code: a leading 00 means the same as + (00249… = +249…)
+function normPhone(p) { p = String(p || '').replace(/[^\d+]/g, ''); if (p.startsWith('00')) p = '+' + p.slice(2); return p.replace(/(?!^)\+/g, ''); }
+// the currency a student most likely pays in, from the country code of their number
+function guessCur(phone) { const d = normPhone(phone).replace(/\D/g, ''); return d.startsWith('249') ? 'sdg' : d.startsWith('20') ? 'egp' : 'usd'; }
 // the price for a stage (set per stage in the admin app), else the general price
 function priceFor(stage) { const p = (S.cfg.prices || {})[stage]; return (p && (p[S.lang] || p.en || p.ar)) || (S.cfg.price && S.cfg.price[S.lang]) || ''; }
 ACT.renew = () => waLink(t('waRenew', { u: S.user ? S.user.username : '' }));
@@ -452,7 +461,7 @@ ACT.csmix = () => startQuiz({ sub: 'clickstart', mode: 'mix' });
 ACT.exam = v => startQuiz({ sub: cur.args.sub, mode: 'exam', exam: v });
 ACT.mistakes = () => startQuiz({ sub: cur.args.sub, mode: 'mistakes' });
 
-window.IGApp = { priceFor, S, LS, t, esc, nl, svg, IMG, api, go, back, render, modal, closeModal, toast, waLink, banks, getBank, record, shuffle, SCREENS, AFTER, ACT, timers, stopTimers, top, nav, upsell, isFull,
+window.IGApp = { priceFor, feesFor, fmtFee, normPhone, guessCur, CURS, S, LS, t, esc, nl, svg, IMG, api, go, back, render, modal, closeModal, toast, waLink, banks, getBank, record, shuffle, SCREENS, AFTER, ACT, timers, stopTimers, top, nav, upsell, isFull,
   get P() { return P; }, set P(v) { P = v; }, saveProgress, streak, subName, stageLabel, bkey, unitPct, subjectPct, loadProgress, pullProgress, refreshConfig, VERSION, FIRE, PLAY, IC, SUBC, signedOut, applyLang, get cur() { return cur; } };
 function startQuiz(o) { window.IGQuiz.start(o); }
 
