@@ -54,3 +54,7 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}
 details.prices{margin-top:12px;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
 details.prices summary{cursor:pointer;font-weight:700}
 details.prices .prow{margin-top:4px}
+.subs{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:12px;background:linear-gradient(135deg,rgba(227,192,122,.16),rgba(23,71,68,.55));border:1px solid rgba(227,192,122,.35)}
+.subs-n{font:800 54px/1 Manrope,sans-serif;color:var(--gold1);min-width:84px;text-align:center;text-shadow:0 4px 24px rgba(227,192,122,.35)}
+.subs-t b{display:block;font-size:19px}.subs-t>span{color:var(--mute);font-size:13px}
+.subs-m{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}.subs-m b{color:var(--ivory);font-family:Manrope,sans-serif}

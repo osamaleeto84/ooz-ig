@@ -71,8 +71,11 @@ function dash() {
   if (!stats) return '<div class="empty">جارٍ التحميل…</div>';
   const s = stats, c = (n, l) => `<div class="card stat"><b>${n}</b><span>${l}</span></div>`;
   const banks = Object.entries(s.banks || {});
-  return `<div class="grid">${c(s.pending, 'طلبات جديدة')}${c(s.active, 'حسابات فعّالة')}${c(s.users, 'كل الحسابات')}${c(s.expiring, 'تنتهي خلال 30 يوماً')}${c(s.seenWeek, 'نشطون هذا الأسبوع')}${c(s.reports, 'بلاغات مفتوحة')}</div>
-   <div class="card"><h3 style="margin:0 0 8px">الطلاب حسب المرحلة</h3>${s.byStage.length ? `<table><tr><th>المنهج</th><th>المرحلة</th><th>العدد</th></tr>${s.byStage.map(r => `<tr><td>${esc(CUR.BOARDS[r.board] ? CUR.BOARDS[r.board].short : r.board)}</td><td>${r.stage}</td><td>${r.n}</td></tr>`).join('')}</table>` : '<div class="meta">لا يوجد طلاب بعد.</div>'}</div>
+  const ended = Math.max(0, s.users - s.active);
+  return `<div class="card subs"><div class="subs-n">${s.active}</div><div class="subs-t"><b>الطلاب المشتركون</b><span>اشتراكهم فعّال الآن</span>
+    <div class="subs-m"><span>كل الحسابات <b>${s.users}</b></span><span>منتهي أو موقوف <b>${ended}</b></span><span>تنتهي خلال 30 يوماً <b>${s.expiring}</b></span></div></div></div>
+   <div class="grid">${c(s.pending, 'طلبات جديدة')}${c(s.seenWeek, 'نشطون هذا الأسبوع')}${c(s.reports, 'بلاغات مفتوحة')}</div>
+   <div class="card"><h3 style="margin:0 0 8px">الطلاب حسب المرحلة</h3>${s.byStage.length ? `<table><tr><th>المنهج</th><th>المرحلة</th><th>المشتركون</th><th>كل الحسابات</th></tr>${s.byStage.map(r => `<tr><td>${esc(CUR.BOARDS[r.board] ? CUR.BOARDS[r.board].short : r.board)}</td><td>${r.stage >= 10 ? esc(CUR.stageName(r.board, r.stage, 'en')) : r.stage}</td><td><b style="color:var(--gold)">${r.a != null ? r.a : '—'}</b></td><td>${r.n}</td></tr>`).join('')}</table>` : '<div class="meta">لا يوجد طلاب بعد.</div>'}</div>
    <div class="card"><h3 style="margin:0 0 8px">بنوك الأسئلة المنشورة (${banks.length})</h3>${banks.length ? `<table><tr><th>البنك</th><th>الأسئلة</th><th>الاختبارات</th><th>الإصدار</th></tr>${banks.map(([k, v]) => `<tr><td class="ltr">${esc(k)}</td><td>${v.questions}</td><td>${v.exams}</td><td class="ltr">${esc(v.version)}</td></tr>`).join('')}</table>` : '<div class="meta">لا توجد بنوك.</div>'}</div>`;
 }
 function requests() {
@@ -87,9 +90,10 @@ function requests() {
 function users() {
   const list = data.users;
   const bar = `<div class="row" style="margin-bottom:12px"><input class="inp" id="uq" placeholder="ابحث بالاسم أو اسم المستخدم أو الرقم" value="${esc(data.uq || '')}"><button class="btn" id="unew" style="flex:0 0 auto">حساب جديد مباشرة</button></div>`;
-  if (!list) return bar + '<div class="empty">جارٍ التحميل…</div>';
-  if (!list.length) return bar + '<div class="empty">لا توجد حسابات.</div>';
-  return bar + list.map(u => { const exp = new Date(u.expires_at) < new Date();
+  const head = stats ? `<div class="meta" style="margin:0 4px 10px;font-size:14px">الطلاب المشتركون: <b style="color:var(--gold)">${stats.active}</b> من أصل ${stats.users} حساب</div>` : '';
+  if (!list) return bar + head + '<div class="empty">جارٍ التحميل…</div>';
+  if (!list.length) return bar + head + '<div class="empty">لا توجد حسابات.</div>';
+  return bar + head + list.map(u => { const exp = new Date(u.expires_at) < new Date();
     return `<div class="card item" data-id="${u.id}"><div class="main"><h3>${esc(u.name)} <span class="tag ltr">${esc(u.username)}</span> ${u.disabled ? '<span class="tag red">موقوف</span>' : exp ? '<span class="tag red">منتهي</span>' : '<span class="tag ok">فعّال</span>'}</h3>
     <div class="meta"><span class="ltr">${esc(u.contact || '')}</span>${u.country ? ' · ' + esc(u.country) : ''} · ${esc(stageTxt(u.board, u.stage))}<br>ينتهي: ${fmt(u.expires_at)} · آخر ظهور: ${fmt(u.last_seen)}${u.device ? ' · ' + esc(u.device) : ''}</div></div>
     <div class="acts"><button class="btn s" data-act="renew">تجديد سنة</button><button class="btn s g" data-act="edit">تعديل</button><button class="btn s g" data-act="resetPass">كلمة مرور جديدة</button><button class="btn s g" data-act="resetDev">فك الجهاز</button>
@@ -132,7 +136,7 @@ function settingsView() {
 function render() {
   if (!KEY) { app.innerHTML = loginView(); const go = () => { const k = app.querySelector('#k').value.trim(); if (!k) return; let u = app.querySelector('#srv').value.trim().replace(/\/+$/, ''); if (u && !/\/api$/.test(u) && /^https?:\/\//.test(u)) u += '/api'; if (u) { API = u; LSs('api', u === window.IG_API ? null : u); } KEY = k; if (app.querySelector('#rem').checked) LSs('key', k); else sessionStorage.setItem('igadm.key', k); load(); }; app.querySelector('#go').onclick = go; app.querySelector('#k').onkeydown = e => { if (e.key === 'Enter') go(); }; return; }
   const pend = stats ? stats.pending : 0, rep = stats ? stats.reports : 0;
-  const T = [['dash', 'الرئيسية'], ['requests', 'الطلبات', pend], ['users', 'الطلاب'], ['reports', 'البلاغات', rep], ['settings', 'الإعدادات']];
+  const T = [['dash', 'الرئيسية'], ['requests', 'الطلبات', pend], ['users', 'الطلاب' + (stats ? ` (${stats.active})` : '')], ['reports', 'البلاغات', rep], ['settings', 'الإعدادات']];
   app.innerHTML = `<header><img src="../img/icon-192.png" alt=""><h1>Ooz IG — الإدارة<small>تصميم م. أسامة أبو الحسن</small></h1><button class="btn g s" id="ref">تحديث</button><button class="btn g s" id="out">خروج</button></header>
    <div class="tabs">${T.map(([k, l, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>
    <div id="body">${({ dash, requests, users, reports, settings: settingsView })[tab]()}</div>`;

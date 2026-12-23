@@ -189,7 +189,7 @@ const OPS = {
       expiring: await one("select count(*) n from users where expires_at between now() and now() + interval '30 days'"),
       seenWeek: await one("select count(*) n from users where last_seen > now() - interval '7 days'"),
       reports: await one('select count(*) n from reports where not resolved'),
-      byStage: await q('select board, stage, count(*)::int n from users group by board, stage order by board, stage'),
+      byStage: await q('select board, stage, count(*)::int n, count(*) filter (where expires_at > now() and not disabled)::int a from users group by board, stage order by board, stage'),
       banks: readIndex()
     };
   },
