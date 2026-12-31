@@ -1,8 +1,8 @@
 /* Ooz IG — question diagrams. A question may carry `fig`: a small description of a drawing.
-   OozFig.render(fig) turns it into an SVG string. Givens are drawn in gold, the thing asked for in mint as “?”. */
+   OozFig.render(fig) turns it into an SVG string. Colours come from ui.css (--f-*), so drawings follow the light and dark looks: givens in orange, the thing asked for in green as “?”. */
 (function (root) {
   'use strict';
-  const C = { ink: '#F6F1E7', dim: '#8FA6A0', acc: '#E3C07A', ask: '#7FD3C4', fill: 'rgba(227,192,122,.10)', fill2: 'rgba(127,211,196,.12)', bg: 'none' };
+  const C = { ink: 'var(--f-ink)', dim: 'var(--f-dim)', acc: 'var(--f-acc)', ask: 'var(--f-ask)', fill: 'var(--f-fill)', fill2: 'var(--f-fill2)', bg: 'none' };
   const R = Math.PI / 180;
   const f1 = (v) => Math.round(v * 10) / 10;
   const escx = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -55,7 +55,7 @@
     },
     svg(note) {
       if (note) this.text(this.w - 6, this.h - 8, note, C.dim, 10, 'end', 600, true);
-      return `<svg class="figsvg" viewBox="0 0 ${this.w} ${this.h}" xmlns="http://www.w3.org/2000/svg" role="img" direction="ltr" font-family="Manrope, Alexandria, sans-serif" style="direction:ltr;unicode-bidi:isolate;width:100%;max-width:${Math.max(240, this.w)}px;height:auto;display:block;margin:0 auto">${this.o.join('')}</svg>`;
+      return `<svg class="figsvg" viewBox="0 0 ${this.w} ${this.h}" xmlns="http://www.w3.org/2000/svg" role="img" direction="ltr" font-family="Alexandria, Manrope, sans-serif" style="direction:ltr;unicode-bidi:isolate;width:100%;max-width:${Math.max(240, this.w)}px;height:auto;display:block;margin:0 auto">${this.o.join('')}</svg>`;
     }
   };
   function unit(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; }
@@ -245,7 +245,7 @@
     const pts = f.pts || [], xs = pts.map(p => p[0]).concat([0]), ys = pts.map(p => p[1]).concat([0]);
     const lo = Math.min(-2, ...xs, ...ys) - 1, hi = Math.max(2, ...xs, ...ys) + 1, n = Math.max(hi, -lo), a = -Math.min(n, 10), b = Math.min(n, 10);
     const P = new Pen(280, 280), s = 240 / (b - a), X = (x) => 20 + (x - a) * s, Y = (y) => 260 - (y - a) * s;
-    for (let i = a; i <= b; i++) { P.line(X(i), Y(a), X(i), Y(b), 'rgba(246,241,231,.12)', 1); P.line(X(a), Y(i), X(b), Y(i), 'rgba(246,241,231,.12)', 1); }
+    for (let i = a; i <= b; i++) { P.line(X(i), Y(a), X(i), Y(b), 'var(--f-line)', 1); P.line(X(a), Y(i), X(b), Y(i), 'var(--f-line)', 1); }
     P.arrow(X(a), Y(0), X(b) + 6, Y(0), C.dim, 1.6); P.arrow(X(0), Y(a), X(0), Y(b) - 6, C.dim, 1.6);
     P.text(X(b) + 4, Y(0) - 12, 'x', C.dim, 12, 'end', 700, true); P.text(X(0) + 10, Y(b) - 2, 'y', C.dim, 12, 'start', 700, true);
     const step = (b - a) > 12 ? 2 : 1;
@@ -262,11 +262,11 @@
   // robot on a square grid: w×h squares, start [x,y], facing dir
   K.robot = (f) => {
     const w = f.w || 8, h = f.h || 8, P = new Pen(280, 270), s = Math.min(240 / (w + 1), 230 / (h + 1)), X = (x) => 30 + x * s, Y = (y) => 240 - y * s;
-    for (let i = 0; i <= w; i++) P.line(X(i), Y(0), X(i), Y(h), 'rgba(246,241,231,.18)', 1);
-    for (let j = 0; j <= h; j++) P.line(X(0), Y(j), X(w), Y(j), 'rgba(246,241,231,.18)', 1);
+    for (let i = 0; i <= w; i++) P.line(X(i), Y(0), X(i), Y(h), 'var(--f-line)', 1);
+    for (let j = 0; j <= h; j++) P.line(X(0), Y(j), X(w), Y(j), 'var(--f-line)', 1);
     for (let i = 0; i <= w; i++) P.text(X(i), Y(0) + 12, i, C.dim, 9, 'middle', 600);
     for (let j = 0; j <= h; j++) P.text(X(0) - 9, Y(j), j, C.dim, 9, 'end', 600);
-    const [sx, sy] = f.start; P.circle(X(sx), Y(sy), s * .32, C.acc, 'rgba(227,192,122,.25)', 2);
+    const [sx, sy] = f.start; P.circle(X(sx), Y(sy), s * .32, C.acc, 'var(--f-fill)', 2);
     if (f.dir) { const a = { N: -90, E: 0, S: 90, W: 180 }[f.dir]; P.arrow(X(sx), Y(sy), X(sx) + Math.cos(a * R) * s * .75, Y(sy) + Math.sin(a * R) * s * .75, C.acc, 2.4); }
     P.text(X(sx) + s * .42, Y(sy) - s * .42, 'start', C.acc, 10, 'start', 700);
     if (f.cap) P.text(140, 262, f.cap, C.dim, 11);
@@ -275,7 +275,7 @@
   K.nline = (f) => {
     const a = f.from || 0, b = f.to || 10, P = new Pen(320, 90), X = (x) => 20 + (x - a) * (280 / (b - a));
     P.line(X(a) - 6, 45, X(b) + 6, 45); for (let i = a; i <= b; i++) { P.line(X(i), 39, X(i), 51, C.ink, 1.6); P.text(X(i), 64, i, C.dim, 11, 'middle', 600); }
-    P.circle(X(f.start), 45, 7, C.acc, 'rgba(227,192,122,.3)', 2); P.text(X(f.start), 24, 'start', C.acc, 11);
+    P.circle(X(f.start), 45, 7, C.acc, 'var(--f-fill)', 2); P.text(X(f.start), 24, 'start', C.acc, 11);
     return P.svg();
   };
   // logic gates
@@ -310,12 +310,12 @@
   // grid map: cols letters, rows numbers (1 at the bottom), places [[name, 'C2']]
   K.map = (f) => {
     const cols = f.cols || 'ABCDE', rows = f.rows || 5, P = new Pen(300, 270), s = Math.min(250 / cols.length, 230 / rows), x0 = 32, y0 = 12;
-    for (let i = 0; i <= cols.length; i++) P.line(x0 + i * s, y0, x0 + i * s, y0 + rows * s, 'rgba(246,241,231,.3)', 1.2);
-    for (let j = 0; j <= rows; j++) P.line(x0, y0 + j * s, x0 + cols.length * s, y0 + j * s, 'rgba(246,241,231,.3)', 1.2);
+    for (let i = 0; i <= cols.length; i++) P.line(x0 + i * s, y0, x0 + i * s, y0 + rows * s, 'var(--f-line2)', 1.2);
+    for (let j = 0; j <= rows; j++) P.line(x0, y0 + j * s, x0 + cols.length * s, y0 + j * s, 'var(--f-line2)', 1.2);
     [...cols].forEach((c, i) => P.text(x0 + (i + .5) * s, y0 + rows * s + 13, c, C.acc, 13, 'middle', 800));
     for (let j = 1; j <= rows; j++) P.text(x0 - 12, y0 + (rows - j + .5) * s, j, C.acc, 13, 'middle', 800);
     (f.places || []).forEach(([n, sq]) => { const i = cols.indexOf(sq[0]), j = parseInt(sq.slice(1)); if (i < 0) return; const cx = x0 + (i + .5) * s, cy = y0 + (rows - j + .5) * s;
-      P.o.push(`<rect x="${f1(cx - s / 2 + 3)}" y="${f1(cy - s / 2 + 3)}" width="${f1(s - 6)}" height="${f1(s - 6)}" rx="6" fill="rgba(127,211,196,.16)"/>`); P.text(cx, cy, n, C.ink, Math.min(12, s / 4.2), 'middle', 700); });
+      P.o.push(`<rect x="${f1(cx - s / 2 + 3)}" y="${f1(cy - s / 2 + 3)}" width="${f1(s - 6)}" height="${f1(s - 6)}" rx="6" fill="var(--f-fill2)"/>`); P.text(cx, cy, n, C.ink, Math.min(12, s / 4.2), 'middle', 700); });
     return P.svg();
   };
   // one grid square of an OS-style map: e = easting, n = northing, fx/fy = fraction across/up
@@ -340,16 +340,16 @@
       [130, 220].forEach((x, i) => { P.line(x, T, x, B); const p = parts[i]; if (!p) return; if (f.bulbs) { P.o.push(''); bulb(P, x, 107, ''); } else resistor(P, x, 107, '', true); P.text(x + (f.bulbs ? 18 : 16), 107, p, col(p), 13, 'start'); });
     } else {
       P.line(L, T, Rr, T); P.line(Rr, T, Rr, B); P.line(L, B, Rr, B); P.line(L, T, L, B);
-      P.o.push(`<rect x="${L - 12}" y="${(T + B) / 2 - 14}" width="24" height="28" fill="#0B2725" stroke="none"/>`); battery(P, L, (T + B) / 2, ''); if (f.cell) P.text(L + 16, (T + B) / 2, f.cell, C.acc, 13, 'start');
+      P.o.push(`<rect x="${L - 12}" y="${(T + B) / 2 - 14}" width="24" height="28" fill="var(--f-bg)" stroke="none"/>`); battery(P, L, (T + B) / 2, ''); if (f.cell) P.text(L + 16, (T + B) / 2, f.cell, C.acc, 13, 'start');
       if (f.r) { P.text(L + 30, (T + B) / 2 + 22, f.r, C.acc, 12, 'start'); }
       const xs = parts.length === 1 ? [160] : [115, 215];
-      parts.forEach((p, i) => { const mw = f.bulbs ? 24 : 52; P.o.push(`<rect x="${xs[i] - mw / 2}" y="${T - 10}" width="${mw}" height="20" fill="#0B2725" stroke="none"/>`); if (f.bulbs) bulb(P, xs[i], T, p); else resistor(P, xs[i], T, p); });
-      if (f.ammeter) { P.circle(160, B, 12, C.ink, '#0B2725', 2); P.text(160, B, 'A', C.ink, 12, 'middle', 800); }
+      parts.forEach((p, i) => { const mw = f.bulbs ? 24 : 52; P.o.push(`<rect x="${xs[i] - mw / 2}" y="${T - 10}" width="${mw}" height="20" fill="var(--f-bg)" stroke="none"/>`); if (f.bulbs) bulb(P, xs[i], T, p); else resistor(P, xs[i], T, p); });
+      if (f.ammeter) { P.circle(160, B, 12, C.ink, 'var(--f-bg)', 2); P.text(160, B, 'A', C.ink, 12, 'middle', 800); }
     }
     return P.svg();
   };
   K.refr = (f) => {
-    const P = new Pen(300, 230), y = 110; P.o.push(`<rect x="20" y="${y}" width="260" height="100" fill="rgba(127,211,196,.10)" stroke="${C.ink}" stroke-width="2"/>`);
+    const P = new Pen(300, 230), y = 110; P.o.push(`<rect x="20" y="${y}" width="260" height="100" fill="var(--f-fill2)" stroke="${C.ink}" stroke-width="2"/>`);
     const v = [150, y]; P.line(150, 18, 150, 205, C.dim, 1.4, '6 5'); P.text(158, 24, 'normal', C.dim, 10, 'start', 600);
     const i = (num(f.i) || 40) * R, a = [v[0] - 95 * Math.sin(i), v[1] - 95 * Math.cos(i)];
     P.arrow(a[0], a[1], v[0] - 3, v[1] - 3, C.acc, 2.2); P.angle(v, [150, 20], a, f.i, C.acc, 30);
@@ -361,10 +361,10 @@
   K.mcyl = (f) => {
     const P = new Pen(300, 230), draw = (x, lvl, stone, lbl) => {
       const top = 30, bot = 200, w = 56, H = bot - top, max = f.max || 100, yl = bot - (lvl / max) * H;
-      P.o.push(`<rect x="${x}" y="${yl}" width="${w}" height="${bot - yl}" fill="rgba(127,211,196,.22)"/>`);
+      P.o.push(`<rect x="${x}" y="${yl}" width="${w}" height="${bot - yl}" fill="var(--f-fill2)"/>`);
       P.path(`M${x},${top} L${x},${bot} L${x + w},${bot} L${x + w},${top}`, C.ink, 'none', 2);
       for (let v = 0; v <= max; v += max / 10) { const yy = bot - v / max * H; P.line(x, yy, x + (v % (max / 2) === 0 ? 14 : 8), yy, C.dim, 1); if (v % (max / 2) === 0 && v) P.text(x - 4, yy, v, C.dim, 9, 'end', 600); }
-      if (stone) P.o.push(`<ellipse cx="${x + w / 2}" cy="${bot - 12}" rx="14" ry="10" fill="#8FA6A0" stroke="${C.ink}" stroke-width="1.5"/>`);
+      if (stone) P.o.push(`<ellipse cx="${x + w / 2}" cy="${bot - 12}" rx="14" ry="10" fill="var(--f-dim)" stroke="${C.ink}" stroke-width="1.5"/>`);
       P.text(x + w + 6, yl, lbl, C.acc, 12, 'start');
     };
     draw(50, f.v1, false, `${f.v1} cm³`); draw(185, f.v2, true, `${f.v2} cm³`);
@@ -378,10 +378,10 @@
   };
   K.chrom = (f) => {
     const P = new Pen(240, 260), x0 = 70, w = 100, base = 230, top = 20, s = (base - 50 - top) / (f.front || 60), yf = base - f.front * s, ys = base - f.spot * s;
-    P.o.push(`<rect x="${x0}" y="${top}" width="${w}" height="${base - top + 10}" fill="rgba(246,241,231,.06)" stroke="${C.ink}" stroke-width="2"/>`);
+    P.o.push(`<rect x="${x0}" y="${top}" width="${w}" height="${base - top + 10}" fill="var(--f-line)" stroke="${C.ink}" stroke-width="2"/>`);
     P.line(x0, base, x0 + w, base, C.dim, 1.6, '4 4'); P.text(x0 + w + 6, base, 'start line', C.dim, 10, 'start', 600);
     P.line(x0, yf, x0 + w, yf, C.ask, 1.8, '6 4'); P.text(x0 + w + 6, yf, 'solvent front', C.ask, 10, 'start', 700);
-    P.circle(x0 + w / 2, ys, 7, C.acc, 'rgba(227,192,122,.5)', 2);
+    P.circle(x0 + w / 2, ys, 7, C.acc, 'var(--f-bar)', 2);
     P.arrow(x0 - 14, base, x0 - 14, yf + 2, C.dim, 1.4); P.text(x0 - 20, (base + yf) / 2, `${f.front} mm`, C.ask, 12, 'end');
     P.arrow(x0 + 22, base, x0 + 22, ys + 2, C.acc, 1.4); P.text(x0 + w - 6, ys - 14, `${f.spot} mm`, C.acc, 12, 'end');
     return P.svg();
@@ -389,7 +389,7 @@
   // music notes: seq = ['crotchet','dotted minim',...]
   K.notes = (f) => {
     const seq = (f.seq || []).slice(0, 14), P = new Pen(Math.max(220, 40 + seq.length * 34), 110), y0 = 30;
-    for (let i = 0; i < 5; i++) P.line(10, y0 + i * 12, P.w - 10, y0 + i * 12, 'rgba(246,241,231,.45)', 1.2);
+    for (let i = 0; i < 5; i++) P.line(10, y0 + i * 12, P.w - 10, y0 + i * 12, 'var(--f-line2)', 1.2);
     seq.forEach((n, i) => {
       const x = 34 + i * 34, y = y0 + 30, hollow = /minim|semibreve/.test(n), stem = !/semibreve/.test(n), flags = /semiquaver/.test(n) ? 2 : (/quaver/.test(n) ? 1 : 0);
       P.o.push(`<ellipse cx="${x}" cy="${y}" rx="7.5" ry="5.5" transform="rotate(-20 ${x} ${y})" fill="${hollow ? 'none' : C.ink}" stroke="${C.ink}" stroke-width="2"/>`);
@@ -402,7 +402,7 @@
   K.wheel = (f) => {
     const P = new Pen(260, 260), O = [130, 130], cols = [['red', '#E5484D'], ['orange', '#F28A1E'], ['yellow', '#F5D547'], ['green', '#46A758'], ['blue', '#3E7BFA'], ['purple', '#8E4EC6']];
     cols.forEach(([n, c], i) => { const a0 = (-90 - 30 + i * 60) * R, a1 = a0 + 60 * R, r = 110;
-      P.path(`M${O[0]},${O[1]} L${f1(O[0] + r * Math.cos(a0))},${f1(O[1] + r * Math.sin(a0))} A${r},${r} 0 0,1 ${f1(O[0] + r * Math.cos(a1))},${f1(O[1] + r * Math.sin(a1))} Z`, '#030C0B', c, 2);
+      P.path(`M${O[0]},${O[1]} L${f1(O[0] + r * Math.cos(a0))},${f1(O[1] + r * Math.sin(a0))} A${r},${r} 0 0,1 ${f1(O[0] + r * Math.cos(a1))},${f1(O[1] + r * Math.sin(a1))} Z`, 'var(--f-bg)', c, 2);
       const m = (a0 + a1) / 2; P.text(O[0] + 72 * Math.cos(m), O[1] + 72 * Math.sin(m), n, '#061615', 12, 'middle', 800); });
     return P.svg();
   };
@@ -427,16 +427,16 @@
   K.bar = (f) => { // bar chart: d = [[label, value]], ylab
     const d = f.d || [], P = new Pen(320, 220), mx = Math.max(...d.map(x => x[1]), 1), top = Math.ceil(mx / (mx > 20 ? 5 : 2)) * (mx > 20 ? 5 : 2), step = top > 20 ? 5 : (top > 10 ? 2 : 1);
     const x0 = 46, y0 = 180, H = 150, W = 250, bw = Math.min(48, W / d.length * .6), Y = (v) => y0 - v / top * H;
-    for (let v = 0; v <= top; v += step) { P.line(x0, Y(v), x0 + W, Y(v), 'rgba(246,241,231,.12)', 1); P.text(x0 - 8, Y(v), v, C.dim, 10, 'end', 600); }
+    for (let v = 0; v <= top; v += step) { P.line(x0, Y(v), x0 + W, Y(v), 'var(--f-line)', 1); P.text(x0 - 8, Y(v), v, C.dim, 10, 'end', 600); }
     P.line(x0, y0, x0 + W, y0, C.ink, 1.8); P.line(x0, y0, x0, Y(top) - 6, C.ink, 1.8);
-    d.forEach(([l, v], i) => { const cx = x0 + (i + .5) * W / d.length; P.o.push(`<rect x="${f1(cx - bw / 2)}" y="${f1(Y(v))}" width="${f1(bw)}" height="${f1(y0 - Y(v))}" fill="rgba(227,192,122,.55)" stroke="${C.acc}" stroke-width="1.5"/>`); P.text(cx, y0 + 13, l, C.ink, 11, 'middle', 700); });
+    d.forEach(([l, v], i) => { const cx = x0 + (i + .5) * W / d.length; P.o.push(`<rect x="${f1(cx - bw / 2)}" y="${f1(Y(v))}" width="${f1(bw)}" height="${f1(y0 - Y(v))}" fill="var(--f-bar)" stroke="${C.acc}" stroke-width="1.5"/>`); P.text(cx, y0 + 13, l, C.ink, 11, 'middle', 700); });
     if (f.ylab) P.o.push(`<text x="14" y="${y0 - H / 2}" fill="${C.dim}" font-size="10" font-weight="600" text-anchor="middle" transform="rotate(-90 14 ${y0 - H / 2})">${escx(f.ylab)}</text>`);
     return P.svg();
   };
   K.tally = (f) => {
     const d = f.d || [], P = new Pen(300, 34 + d.length * 34);
     P.text(20, 18, f.h1 || 'Item', C.dim, 11, 'start', 800); P.text(130, 18, 'Tally', C.dim, 11, 'start', 800);
-    d.forEach(([l, v], i) => { const y = 44 + i * 34; P.line(10, y - 17, 290, y - 17, 'rgba(246,241,231,.15)', 1); P.text(20, y, l, C.ink, 13, 'start', 700);
+    d.forEach(([l, v], i) => { const y = 44 + i * 34; P.line(10, y - 17, 290, y - 17, 'var(--f-line)', 1); P.text(20, y, l, C.ink, 13, 'start', 700);
       let x = 130; for (let g = 0; g < Math.floor(v / 5); g++) { for (let k = 0; k < 4; k++) P.line(x + k * 7, y - 10, x + k * 7, y + 10, C.acc, 2); P.line(x - 4, y + 8, x + 25, y - 8, C.acc, 2); x += 40; }
       for (let k = 0; k < v % 5; k++) P.line(x + k * 7, y - 10, x + k * 7, y + 10, C.acc, 2); });
     return P.svg();
@@ -447,8 +447,8 @@
     P.text(x0 + W, y0 + 26, f.tl || 'time (s)', C.dim, 10, 'end', 600); P.o.push(`<text x="16" y="${y0 - H / 2}" fill="${C.dim}" font-size="10" font-weight="600" text-anchor="middle" transform="rotate(-90 16 ${y0 - H / 2})">${escx(f.vl || 'speed (m/s)')}</text>`);
     P.path('M' + pts.map(p => `${f1(X(p[0]))},${f1(Y(p[1]))}`).join(' L'), C.acc, 'none', 2.6);
     const ts = [...new Set(pts.map(p => p[0]))], vs = [...new Set(pts.map(p => p[1]).filter(v => v))];
-    ts.forEach(t => { P.text(X(t), y0 + 12, t, C.ink, 10, 'middle', 700); if (t) P.line(X(t), y0, X(t), Y(pts.find(p => p[0] === t)[1]), 'rgba(246,241,231,.25)', 1, '3 3'); });
-    vs.forEach(v => { P.text(x0 - 6, Y(v), v, C.ink, 10, 'end', 700); P.line(x0, Y(v), X(pts.find(p => p[1] === v)[0]), Y(v), 'rgba(246,241,231,.25)', 1, '3 3'); });
+    ts.forEach(t => { P.text(X(t), y0 + 12, t, C.ink, 10, 'middle', 700); if (t) P.line(X(t), y0, X(t), Y(pts.find(p => p[0] === t)[1]), 'var(--f-line2)', 1, '3 3'); });
+    vs.forEach(v => { P.text(x0 - 6, Y(v), v, C.ink, 10, 'end', 700); P.line(x0, Y(v), X(pts.find(p => p[1] === v)[0]), Y(v), 'var(--f-line2)', 1, '3 3'); });
     return P.svg();
   };
   K.quad = (f) => { // quadrilateral with four angle labels
@@ -458,8 +458,8 @@
   };
   K.net = (f) => { // weighted graph: nodes [[name,x,y]], edges [[a,b,w]]
     const P = new Pen(300, 200), pos = {}; (f.nodes || []).forEach(([n, x, y]) => { pos[n] = [x, y]; });
-    (f.edges || []).forEach(([a, b, w]) => { const p = pos[a], q = pos[b]; P.line(p[0], p[1], q[0], q[1], C.ink, 2); const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; P.circle(m[0], m[1], 11, 'none', '#0B2725', 0); P.text(m[0], m[1], w, C.acc, 13, 'middle', 800); });
-    Object.entries(pos).forEach(([n, p]) => { P.circle(p[0], p[1], 15, C.ink, '#174744', 2); P.text(p[0], p[1], n, C.ink, 14, 'middle', 800); });
+    (f.edges || []).forEach(([a, b, w]) => { const p = pos[a], q = pos[b]; P.line(p[0], p[1], q[0], q[1], C.ink, 2); const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; P.circle(m[0], m[1], 11, 'none', 'var(--f-bg)', 0); P.text(m[0], m[1], w, C.acc, 13, 'middle', 800); });
+    Object.entries(pos).forEach(([n, p]) => { P.circle(p[0], p[1], 15, C.ink, 'var(--f-node)', 2); P.text(p[0], p[1], n, C.ink, 14, 'middle', 800); });
     return P.svg();
   };
   K.sim2 = (f) => { // similar triangles ABC and PQR with side labels
@@ -476,16 +476,16 @@
 
   K.picto = (f) => { // rows [[label, count]], key text
     const rows = f.rows || [], P = new Pen(300, 40 + rows.length * 40);
-    const sym = (x, y) => { P.circle(x, y, 11, C.acc, 'rgba(227,192,122,.25)', 2); P.dot(x - 4, y - 3, C.acc, 1.8); P.dot(x + 4, y - 3, C.acc, 1.8); P.path(`M${x - 5},${y + 3} Q${x},${y + 8} ${x + 5},${y + 3}`, C.acc, 'none', 1.6); };
-    rows.forEach(([l, n], i) => { const y = 24 + i * 40; P.text(14, y, l, C.ink, 13, 'start', 700); for (let k = 0; k < n; k++) sym(110 + k * 28, y); P.line(10, y + 20, 290, y + 20, 'rgba(246,241,231,.12)', 1); });
+    const sym = (x, y) => { P.circle(x, y, 11, C.acc, 'var(--f-fill)', 2); P.dot(x - 4, y - 3, C.acc, 1.8); P.dot(x + 4, y - 3, C.acc, 1.8); P.path(`M${x - 5},${y + 3} Q${x},${y + 8} ${x + 5},${y + 3}`, C.acc, 'none', 1.6); };
+    rows.forEach(([l, n], i) => { const y = 24 + i * 40; P.text(14, y, l, C.ink, 13, 'start', 700); for (let k = 0; k < n; k++) sym(110 + k * 28, y); P.line(10, y + 20, 290, y + 20, 'var(--f-line)', 1); });
     const ky = 24 + rows.length * 40; sym(24, ky); P.text(42, ky, '= ' + f.key, C.dim, 12, 'start', 700);
     return P.svg();
   };
   K.climate = (f) => { // monthly temperature line over rainfall bars
     const T = f.temp, Rn = f.rain, P = new Pen(330, 230), x0 = 44, x1 = 290, y0 = 190, H = 160, bw = (x1 - x0) / 12, rmax = Math.max(400, Math.ceil(Math.max(...Rn) / 100) * 100), tmin = 0, tmax = 40;
-    for (let v = 0; v <= rmax; v += rmax / 4) { const y = y0 - v / rmax * H; P.line(x0, y, x1, y, 'rgba(246,241,231,.1)', 1); P.text(x1 + 6, y, v, C.ask, 9, 'start', 600); }
+    for (let v = 0; v <= rmax; v += rmax / 4) { const y = y0 - v / rmax * H; P.line(x0, y, x1, y, 'var(--f-line)', 1); P.text(x1 + 6, y, v, C.ask, 9, 'start', 600); }
     for (let v = tmin; v <= tmax; v += 10) P.text(x0 - 6, y0 - (v - tmin) / (tmax - tmin) * H, v, C.acc, 9, 'end', 600);
-    Rn.forEach((r, i) => P.o.push(`<rect x="${f1(x0 + i * bw + 2)}" y="${f1(y0 - r / rmax * H)}" width="${f1(bw - 4)}" height="${f1(r / rmax * H)}" fill="rgba(127,211,196,.45)"/>`));
+    Rn.forEach((r, i) => P.o.push(`<rect x="${f1(x0 + i * bw + 2)}" y="${f1(y0 - r / rmax * H)}" width="${f1(bw - 4)}" height="${f1(r / rmax * H)}" fill="var(--f-bar2)"/>`));
     P.path('M' + T.map((t, i) => `${f1(x0 + (i + .5) * bw)},${f1(y0 - (t - tmin) / (tmax - tmin) * H)}`).join(' L'), C.acc, 'none', 2.4);
     'JFMAMJJASOND'.split('').forEach((m, i) => P.text(x0 + (i + .5) * bw, y0 + 12, m, C.dim, 10, 'middle', 700));
     P.line(x0, y0, x1, y0, C.ink, 1.6); P.text(x0 - 4, 14, '°C', C.acc, 10, 'end', 800); P.text(x1 + 6, 14, 'mm', C.ask, 10, 'start', 800);
