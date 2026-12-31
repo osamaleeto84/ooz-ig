@@ -10,69 +10,53 @@ SCREENS.progress = a => {
   const P = A.P, range = a.range || 'week';
   const xp = P.xp || 0, lvl = Math.floor(Math.sqrt(xp / 60)) + 1, lo = 60 * (lvl - 1) ** 2, hi = 60 * lvl ** 2;
   const titles = t('titles'), title = titles[Math.min(titles.length - 1, Math.floor((lvl - 1) / 2))];
-  const days = [];
-  if (range === 'week') { for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); days.push([d.toLocaleDateString(S.lang === 'ar' ? 'ar' : 'en', { weekday: 'narrow' }), P.days[k] || 0]); } }
-  else { for (let w = 3; w >= 0; w--) { let n = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - w * 7 - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n += P.days[k] || 0; } days.push(['W' + (4 - w), n]); } }
+  const days = [], key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
+  if (range === 'week') for (let i = 6; i >= 0; i--) days.push([back(i).toLocaleDateString(S.lang === 'ar' ? 'ar' : 'en', { weekday: 'narrow' }), P.days[key(back(i))] || 0]);
+  else for (let w = 3; w >= 0; w--) { let n = 0; for (let i = 0; i < 7; i++) n += P.days[key(back(w * 7 + i))] || 0; const f = back(w * 7 + 6); days.push([f.getDate() + '/' + (f.getMonth() + 1), n]); }
   const total = days.reduce((x, y) => x + y[1], 0), max = Math.max(1, ...days.map(d => d[1]));
   const subs = (A.S.board ? window.IG_CURRICULUM.subjectsFor(S.board, S.stage) : []).map(s => { const r = P.sub[A.bkey(S.stage, s)]; return r && r.a ? [s, Math.round(100 * r.c / r.a), r.a] : null; }).filter(Boolean);
   const weak = subs.slice().sort((x, y) => x[1] - y[1])[0];
-  return `${A.top(t('yourProgress'), false, `<div class="seg">${['week', 'month'].map(r => `<button class="${range === r ? 'on' : ''}" data-a="range" data-v="${r}">${esc(t(r))}</button>`).join('')}</div>`)}
-  <div class="scroll">
-   <div class="lvl"><div class="n">${lvl}</div><div style="flex:1"><div class="disp" style="font-size:17px">${esc(t('level', { n: lvl, t: title }))}</div>
-     <div class="pbar"><b style="width:${Math.round(100 * (xp - lo) / (hi - lo))}%"></b></div><div class="muted" style="margin-top:6px;font-size:11.5px;font-weight:600">${esc(t('toNext', { a: xp, b: hi, n: lvl + 1 }))}</div></div></div>
-   <div class="card" style="margin:14px 20px 0;padding:18px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>${esc(t('answered'))}</span><span style="color:var(--gold)">${esc(t(range === 'week' ? 'thisWeek' : 'thisMonth', { n: total }))}</span></div>
-     <div class="week">${days.map(([l, n], i) => `<div><i style="height:${Math.max(3, 92 * n / max)}%;animation-delay:${i * 0.06}s"></i><span>${esc(l)}</span></div>`).join('')}</div></div>
-   <div class="card" style="margin:14px 20px 0;padding:16px 18px"><div style="font-size:13px;font-weight:700">${esc(t('accBy'))}</div>
-     ${subs.length ? subs.map(([s, p]) => `<div class="acc"><span>${esc(A.subName(s))}</span><span class="tr"><b style="width:${p}%;background:${A.SUBC[s] || 'var(--gold)'}"></b></span><em class="ltr">${p}%</em></div>`).join('') : `<div class="muted" style="font-size:13px;margin-top:8px">${esc(t('noData'))}</div>`}</div>
-   ${weak && subs.length > 1 ? `<button class="banner warn" data-a="openSub" data-v="${weak[0]}">${svg('target')}<span>${esc(t('focusNext', { s: A.subName(weak[0]), p: weak[1] }))}</span><b>${esc(t('practise'))}</b></button>` : ''}
+  const noun = S.lang === 'ar' ? A.cnt('q', total).replace(/^\d+\s*/, '') + ' ' : '';
+  return `${A.top(t('yourProgress'), false)}
+  <div class="scroll col g32"><div class="tabs">${['week', 'month'].map(r => `<button class="${range === r ? 'on' : ''}" data-a="range" data-v="${r}">${esc(t(r))}</button>`).join('')}</div>
+   <div class="col g24"><div><div class="big">${total}</div><p class="muted">${esc(noun + t(range === 'week' ? 'weekQ' : 'monthQ'))}</p></div>
+    <div class="week">${days.map(([l, n], i) => `<div class="${i === days.length - 1 ? 'on' : ''}"><i style="height:${Math.round(120 * n / max)}px"></i><span>${esc(l)}</span></div>`).join('')}</div></div>
+   <div class="col g8"><h2 class="t17">${esc(t('accBy'))}</h2>
+    ${subs.length ? subs.map(([s, p]) => `<div class="acc"><span>${esc(A.subName(s))}</span><span class="bar"><b style="width:${p}%"></b></span><em>${p}%</em></div>`).join('') : `<p class="muted">${esc(t('noData'))}</p>`}</div>
+   ${weak && subs.length > 1 ? `<div class="card row"><div class="grow"><b class="t15">${esc(t('focusT', { s: A.subName(weak[0]) }))}</b><div class="sm muted">${esc(t('focusP'))}</div></div><button class="btn n s" data-a="openSub" data-v="${weak[0]}">${esc(t('startNow'))}</button></div>` : ''}
+   <div class="card col g8"><b class="t15">${esc(t('level', { n: lvl, t: title }))}</b><div class="bar"><b style="width:${Math.round(100 * (xp - lo) / (hi - lo))}%"></b></div><span class="sm muted">${esc(t('toNext', { a: xp, b: hi, n: lvl + 1 }))}</span></div>
   </div>${A.nav('progress')}`;
 };
 ACT.range = v => { A.cur.args.range = v; A.render(); };
 
 // ---------- account ----------
+const mi = (act, icon, label, end, chev = true) => `<button data-a="${act}">${svg(icon)}<span class="tx"><b>${esc(label)}</b></span>${end ? `<span class="end">${esc(end)}</span>` : ''}${chev ? A.CHEV() : ''}</button>`;
 SCREENS.account = () => {
-  const u = S.user, B = window.IG_CURRICULUM.BOARDS;
-  const settingsMenu = `<div class="menu">
-     <button data-a="lang">${svg('globe')}<span>${esc(t('language'))}</span><span class="end">${S.lang === 'ar' ? 'العربية' : 'English'}</span></button>
-     <button data-a="sound">${svg('sound')}<span>${esc(t('sounds'))}</span><span class="switch ${window.Snd && window.Snd.on ? 'on' : ''}"></span></button>
-     <button data-a="changeStage">${svg('swap')}<span>${esc(t('changeStage'))}</span><span class="end">${esc(B[S.board] ? B[S.board].short + ' · ' + A.stageLabel(S.stage) : '')}</span></button>
-     <button data-a="contact">${svg('wa')}<span>${esc(t('contactUs'))}</span></button></div>`;
-  if (!u) {
-    return `${A.top(t('account'), false)}<div class="scroll">
-      <div style="text-align:center;padding:6px 24px 0"><img src="${IMG('waving')}" alt="" style="width:190px;filter:drop-shadow(0 20px 24px rgba(0,0,0,.5))" class="fl">
-       <h2 class="disp" style="margin:4px 0 0;font-size:22px">${esc(t('trial'))}</h2><p class="muted" style="margin:6px 0 0;font-size:13.5px;line-height:1.6">${esc(t('lockedP'))}</p></div>
-      <div class="pad" style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-       <button class="btn" data-a="toReq">${esc(t('requestAcc'))}</button>
-       ${S.reqCode ? `<button class="btn ghost" data-a="toStatus">${esc(t('pendingReq'))}</button>` : ''}
-       <button class="btn ghost" data-a="toLogin">${esc(t('haveAccount'))}</button></div>
-      <div class="card" style="margin:18px 20px 0;padding:4px 16px">${settingsMenu}</div>
-      <div class="foot">${esc(t('design'))} · ${esc(t('version', { v: A.VERSION }))}</div></div>${A.nav('account')}`;
-  }
-  return `${A.top(t('myAccount'), false)}<div class="scroll">
-    ${u.mustChange ? `<button class="banner gold" data-a="pass">${svg('key')}<span>${esc(t('mustChange'))}</span></button>` : ''}
-    ${u.expired ? `<button class="banner warn" data-a="renew">${svg('clock')}<span>${esc(t('expired'))}</span><b>${esc(t('renew'))}</b></button>` : ''}
-    <div class="card" style="margin:14px 20px 0;padding:6px 16px">
-     <div class="kv"><span>${esc(t('fullName'))}</span><b>${esc(u.name)}</b></div>
-     <div class="kv"><span>${esc(t('username'))}</span><b class="ltr">${esc(u.username)}</b></div>
-     <div class="kv"><span>${esc(t('board'))}</span><b>${esc(B[u.board] ? B[u.board].short : u.board)} · ${esc(A.stageLabel(u.stage, u.board))}</b></div>
-     <div class="kv"><span>${esc(t('expires'))}</span><b class="ltr">${esc(new Date(u.expiresAt).toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-GB'))}</b></div>
-     <div class="kv"><span>${esc(t('daysLeft'))}</span><b>${u.daysLeft}</b></div></div>
-    <div class="card" style="margin:14px 20px 0;padding:4px 16px">${settingsMenu}<div class="menu">
-     <button data-a="pass">${svg('key')}<span>${esc(t('changePass'))}</span></button>
-     <button data-a="logout">${svg('out')}<span>${esc(t('logout'))}</span></button></div></div>
-    <div class="foot">${esc(t('design'))} · ${esc(t('version', { v: A.VERSION }))}</div></div>${A.nav('account')}`;
+  const u = S.user, sound = window.Snd && window.Snd.on;
+  const prefs = `<div class="rows">${mi('changeStage', 'swap', t('changeStage'), S.board ? A.boardName() + A.sep() + A.stageLabel(S.stage) : '')}${mi('lang', 'globe', t('language'), S.lang === 'ar' ? 'العربية' : 'English')}${mi('theme', 'sun', t('theme'), t(S.theme === 'dark' ? 'dark' : 'light'))}${mi('sound', 'sound', t('sounds'), t(sound ? 'on' : 'off'))}</div>`;
+  const foot = `<div class="foot">${esc(t('design'))}<br>${esc(t('version', { v: A.VERSION }))}</div>`;
+  if (!u) return `<div class="scroll col g24"><h1 class="t24">${esc(t('account'))}</h1>
+     <div class="hero col g24"><div class="col g4"><h2 class="t20">${esc(t('trial'))}</h2><span class="sm">${esc(t('lockedP'))}</span></div><button class="btn" data-a="${S.reqCode ? 'toStatus' : 'toReq'}">${esc(t(S.reqCode ? 'pendingReq' : 'requestAcc'))}</button></div>
+     <div class="rows">${mi('toLogin', 'user', t('haveAccount'))}${S.reqCode ? mi('toReq', 'key', t('requestAcc')) : ''}${mi('contact', 'wa', t('contactUs'))}</div>${prefs}${foot}</div>${A.nav('account')}`;
+  const until = new Date(u.expiresAt).toLocaleDateString(S.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<div class="scroll col g24"><div><h1 class="t24">${esc(u.name)}</h1><p class="muted"><bdi>${esc(u.username)}</bdi>${A.sep()}${esc(A.boardName(u.board))}${A.sep()}${esc(A.stageLabel(u.stage, u.board))}</p></div>
+    ${u.expired ? `<div class="hero col g24"><h2 class="t20">${esc(t('expired'))}</h2><button class="btn" data-a="renew">${esc(t('renew'))}</button></div>`
+      : `<div class="hero"><div class="t32">${esc(A.cnt('d', u.daysLeft))}</div><span class="sm">${esc(t('daysIn', { d: until }))}</span></div>`}
+    ${u.mustChange ? `<div class="card row"><b class="t15 grow">${esc(t('mustChange'))}</b><button class="btn n s" data-a="pass">${esc(t('changePass'))}</button></div>` : ''}
+    ${prefs}<div class="rows">${mi('pass', 'key', t('changePass'))}${mi('contact', 'wa', t('contactUs'))}${mi('logout', 'out', t('logout'), '', false)}</div>${foot}</div>${A.nav('account')}`;
 };
 ACT.sound = () => { if (window.Snd) window.Snd.on = !window.Snd.on; A.render(); };
 ACT.changeStage = () => A.go('choose', { step: 1 });
 ACT.contact = () => A.waLink(t('waHello') + (S.user ? ' (' + S.user.username + ')' : ''));
 ACT.toReq = () => A.go('request');
 ACT.toStatus = () => A.go('status');
-ACT.logout = () => A.modal(`<h3>${esc(t('logoutQ'))}</h3><p>${esc(t('logoutP'))}</p><div class="row"><button class="btn ghost" data-m="x">${esc(t('stay'))}</button><button class="btn" data-m="out">${esc(t('logout'))}</button></div>`, {
+ACT.logout = () => A.modal(`<h3>${esc(t('logoutQ'))}</h3><p>${esc(t('logoutP'))}</p><div class="btns"><button class="btn" data-m="out">${esc(t('logout'))}</button><button class="btn q" data-m="x">${esc(t('stay'))}</button></div>`, {
   out: async () => { try { await A.api('logout', {}, { quiet: true }); } catch (e) { } S.token = null; S.user = null; LS.del('token'); LS.del('user'); for (const k in A.banks) delete A.banks[k]; A.loadProgress(); A.go('home', {}, { reset: true }); }
 });
 ACT.pass = () => {
-  const m = A.modal(`<h3>${esc(t('changePass'))}</h3><label class="lbl" for="p0">${esc(t('currentPass'))}</label><input class="inp ltr" id="p0" type="password" autocomplete="current-password">
-    <label class="lbl" for="p1">${esc(t('newPass'))}</label><input class="inp ltr" id="p1" type="password" autocomplete="new-password"><div class="row" style="margin-top:16px"><button class="btn ghost" data-m="x">${esc(t('later'))}</button><button class="btn" id="psave">${esc(t('save'))}</button></div>`);
+  const m = A.modal(`<h3>${esc(t('changePass'))}</h3><div><label class="lbl" for="p0">${esc(t('currentPass'))}</label><input class="inp ltr" id="p0" type="password" autocomplete="current-password"></div>
+    <div><label class="lbl" for="p1">${esc(t('newPass'))}</label><input class="inp ltr" id="p1" type="password" autocomplete="new-password"></div><div class="btns"><button class="btn" id="psave">${esc(t('save'))}</button><button class="btn q" data-m="x">${esc(t('later'))}</button></div>`);
   m.querySelector('#psave').addEventListener('click', async () => {
     const old = m.querySelector('#p0').value, np = m.querySelector('#p1').value;
     if (np.length < 6) { A.toast(t('shortPass')); return; }
@@ -82,13 +66,12 @@ ACT.pass = () => {
 };
 
 // ---------- sign in ----------
-SCREENS.login = () => `${A.top(t('signIn'))}<div class="scroll nonav"><div class="pad">
-  <div style="text-align:center"><img src="${IMG('waving')}" alt="" style="width:170px" class="fl"></div>
-  <label class="lbl" for="lu">${esc(t('username'))}</label><input class="inp ltr" id="lu" autocomplete="username" autocapitalize="off" spellcheck="false">
-  <label class="lbl" for="lp">${esc(t('password'))}</label><input class="inp ltr" id="lp" type="password" autocomplete="current-password">
-  <div style="margin-top:18px"><button class="btn" data-a="doLogin">${esc(t('go'))}</button></div>
-  <div style="text-align:center;margin-top:14px"><button class="muted" style="font-size:13px;font-weight:700;text-decoration:underline" data-a="forgot">${esc(t('forgot'))}</button></div>
-  <div style="margin-top:18px"><button class="btn ghost" data-a="toReq">${esc(t('requestAcc'))}</button></div></div></div>`;
+const field = (id, label, extra, hint) => `<div><label class="lbl" for="${id}">${esc(label)}</label><input class="inp" id="${id}" ${extra}>${hint ? `<div class="hint" style="margin-top:8px">${esc(hint)}</div>` : ''}</div>`;
+SCREENS.login = () => `${A.top(t('signIn'))}<div class="scroll nonav slim col g24"><p class="muted">${esc(t('loginP'))}</p>
+  ${field('lu', t('username'), 'dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"')}
+  ${field('lp', t('password'), 'dir="ltr" type="password" autocomplete="current-password"')}
+  <button class="btn" data-a="doLogin">${esc(t('go'))}</button>
+  <div class="col g8"><button class="btn q" data-a="forgot">${esc(t('forgot'))}</button><button class="btn q" data-a="toReq">${esc(t('requestAcc'))}</button></div></div>`;
 AFTER.login = () => { const p = document.getElementById('lp'); if (p) p.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.doLogin(); }); };
 ACT.doLogin = async () => {
   const u = document.getElementById('lu').value.trim(), p = document.getElementById('lp').value;
@@ -108,17 +91,18 @@ ACT.forgot = () => { const u = (document.getElementById('lu') || {}).value || ''
 
 // ---------- request an account ----------
 SCREENS.request = a => {
-  const B = window.IG_CURRICULUM.BOARDS, board = a.board || S.board || 'cam', stage = a.stage || S.stage || 1;
+  const board = a.board || S.board || 'cam', stage = a.stage || S.stage || 1, F = A.feesFor(stage);
   a.board = board; a.stage = stage;
-  return `${A.top(t('reqTitle'))}<div class="scroll nonav"><div class="pad">
-   ${A.feesFor(stage).length ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): <b>${A.feesFor(stage).map(f => '<bdi>' + esc(f.txt) + '</bdi>').join(' · ')}</b></span></div>` : A.priceFor(stage) ? `<div class="banner gold" style="margin:6px 0 0;width:100%">${svg('star')}<span>${esc(t('price'))} (${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}): ${esc(A.priceFor(stage))}</span></div>` : ''}
-   <label class="lbl" for="rn">${esc(t('fullName'))}</label><input class="inp" id="rn" placeholder="${esc(t('fullNameP'))}" value="${esc(a.name || '')}" autocomplete="name">
-   <label class="lbl" for="rc">${esc(t('whatsapp'))}</label><input class="inp ltr" id="rc" inputmode="tel" placeholder="${esc(t('whatsappP'))}" value="${esc(a.contact || '')}" autocomplete="tel">
-   <label class="lbl" for="re">${esc(t('email'))}</label><input class="inp ltr" id="re" inputmode="email" value="${esc(a.email || '')}" autocomplete="email">
-   <label class="lbl" for="rco">${esc(t('country'))}</label><input class="inp" id="rco" value="${esc(a.country || '')}" autocomplete="country-name">
-   <label class="lbl">${esc(t('board'))}</label><div class="seg">${Object.entries(B).map(([id, b]) => `<button class="${board === id ? 'on' : ''}" data-a="rBoard" data-v="${id}">${esc(b.short)}</button>`).join('')}</div>
-   <label class="lbl">${esc(t('stage'))}</label><div class="seg">${(window.IG_CURRICULUM.BOARDS[board] || window.IG_CURRICULUM.BOARDS.cam).phases.flatMap(p => p.stages).map(n => `<button class="${Number(stage) === n ? 'on' : ''}" data-a="rStage" data-v="${n}" style="min-width:44px">${n <= 9 ? n : esc(window.IG_CURRICULUM.stageName(board, n, S.lang))}</button>`).join('')}</div>
-   <div style="margin-top:22px"><button class="btn" data-a="sendReq">${esc(t('sendReq'))}</button></div></div></div>`;
+  const price = F.length ? F.map(f => '<bdi>' + esc(f.txt) + '</bdi>').join(A.sep()) : esc(A.priceFor(stage));
+  return `${A.top(t('reqTitle'))}<div class="scroll nonav slim col g24">
+   ${field('rn', t('fullName'), `placeholder="${esc(t('fullNameP'))}" value="${esc(a.name || '')}" autocomplete="name"`)}
+   ${field('rc', t('whatsapp'), `dir="ltr" inputmode="tel" placeholder="+20 100 123 4567" value="${esc(a.contact || '')}" autocomplete="tel"`, t('whatsappP'))}
+   ${field('re', t('email'), `dir="ltr" inputmode="email" value="${esc(a.email || '')}" autocomplete="email"`)}
+   ${field('rco', t('country'), `value="${esc(a.country || '')}" autocomplete="country-name"`)}
+   <div><span class="lbl">${esc(t('board'))}</span>${A.boardTabs(board, 'rBoard')}</div>
+   ${A.stageCells(board, stage, 'rStage')}
+   ${price ? `<div class="card"><span class="sm muted">${esc(t('price'))}${A.sep()}${esc(window.IG_CURRICULUM.stageName(board, stage, S.lang))}</span><div class="t20">${price}</div></div>` : ''}</div>
+   <div class="acts slimb"><button class="btn" data-a="sendReq">${esc(t('sendReq'))}</button></div>`;
 };
 function keepForm() { const a = A.cur.args; a.name = document.getElementById('rn').value; a.contact = document.getElementById('rc').value; a.email = document.getElementById('re').value; a.country = document.getElementById('rco').value; }
 ACT.rBoard = v => { keepForm(); A.cur.args.board = v; A.render(); };
@@ -135,34 +119,25 @@ ACT.sendReq = async () => {
   } catch (e) { A.toast(t(e.code === 'name' ? 'nameErr' : e.code === 'contact' ? 'contactErr' : e.code === 'email' ? 'emailErr' : e.code === 'too_many' ? 'tooMany' : e.code === 'net' ? 'netErr' : 'err')); }
 };
 SCREENS.status = a => {
-  const code = S.reqCode, st = a.status;
-  const msg = st === 'approved' ? t('statusApproved', { u: a.username }) : st === 'rejected' ? t('statusRejected') + (a.note ? ' — ' + a.note : '') : st === 'missing' ? t('notFound') : t('statusPending');
-  return `${A.top(t('pendingReq'))}<div class="scroll nonav"><div class="pad">
-   <div style="text-align:center"><img src="${IMG(st === 'approved' ? 'celebrate' : st === 'rejected' ? 'support' : 'reading')}" alt="" style="width:170px" class="fl"></div>
-   <h2 class="disp" style="text-align:center;margin:4px 0 0;font-size:22px">${esc(a.fresh ? t('reqSent') : t('pendingReq'))}</h2>
-   ${a.fresh ? `<p class="muted" style="text-align:center;font-size:13.5px;line-height:1.6">${esc(t('reqSentP'))}</p>` : ''}
-   <label class="lbl">${esc(t('yourCode'))}</label><div class="code-box">${esc(code || '')}</div>
-   <div class="row" style="margin-top:8px"><button class="btn ghost" data-a="copyCode">${svg('copy')} ${esc(t('copy'))}</button></div>
-   ${st !== 'approved' && A.feesFor(LS.get('reqStage', S.stage)).length ? autoReply() : A.priceFor(LS.get('reqStage', S.stage)) ? `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="kv"><span>${esc(t('price'))}</span><b>${esc(A.priceFor(LS.get('reqStage', S.stage)))}</b></div>${S.cfg.payInfo && S.cfg.payInfo[S.lang] ? `<div style="padding:10px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line"><span class="muted">${esc(t('payHow'))}:</span><br>${esc(S.cfg.payInfo[S.lang])}</div>` : ''}</div>` : ''}
-   ${st ? `<div class="banner ${st === 'approved' ? 'gold' : st === 'rejected' || st === 'missing' ? 'warn' : 'gold'}" style="margin:14px 0 0;width:100%"><span>${esc(msg)}</span></div>` : ''}
-   <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-    ${st === 'approved' ? `<button class="btn" data-a="toLogin">${esc(t('signIn'))}</button>` : `<button class="btn wa" data-a="waReq">${svg('wa')} ${esc(A.feesFor(LS.get('reqStage', S.stage)).length ? t('payDone') : t('sendWa'))}</button>`}
-    <button class="btn ghost" data-a="checkReq">${svg('refresh')} ${esc(t('checkStatus'))}</button>
-    ${st === 'rejected' || st === 'missing' ? `<button class="btn ghost" data-a="toReq">${esc(t('requestAcc'))}</button>` : ''}</div></div></div>`;
+  const code = S.reqCode, st = a.status, stage = LS.get('reqStage', S.stage), fees = A.feesFor(stage), pay = st !== 'approved' && st !== 'rejected' && st !== 'missing';
+  const first = String(LS.get('reqName', '')).trim().split(/\s+/)[0] || '';
+  const msg = st === 'approved' ? t('statusApproved', { u: a.username }) : st === 'rejected' ? t('statusRejected') + (a.note ? ' ' + a.note : '') : st === 'missing' ? t('notFound') : t('accNote');
+  const title = st === 'approved' ? t('autoHi', { n: first }) : pay && first ? t('reqSentTo', { n: first }) : t(pay ? 'reqSent' : 'pendingReq');
+  return `${A.top(t('request'))}<div class="scroll nonav slim col g24"><div><h1 class="t24">${esc(title)}</h1><p class="muted">${esc(msg)}</p>${st === 'pending' ? `<p class="t15" style="margin-top:8px">${esc(t('statusPending'))}</p>` : ''}</div>
+   ${pay ? autoReply(stage, fees) : ''}
+   <div class="rows"><button data-a="copyCode" aria-label="${esc(t('copy'))}"><span class="tx"><small>${esc(t('yourCode'))}</small><b class="t17"><bdi dir="ltr">${esc(code || '')}</bdi></b></span>${svg('copy')}</button></div></div>
+   <div class="acts slimb">${st === 'approved' ? `<button class="btn" data-a="toLogin">${esc(t('signIn'))}</button>` : pay ? `<button class="btn" data-a="waReq">${svg('wa')}${esc(t('sendWa'))}</button>` : `<button class="btn" data-a="toReq">${esc(t('requestAcc'))}</button>`}
+    ${st === 'approved' ? '' : `<button class="btn q" data-a="checkReq">${esc(t('checkStatus'))}</button>`}</div>`;
 };
 // the automatic reply to a new request: the price of the stage in each currency and how to pay in it
-function autoReply() {
-  const stage = LS.get('reqStage', S.stage), board = LS.get('reqBoard', S.board || 'cam'), fees = A.feesFor(stage);
+function autoReply(stage, fees) {
+  const where = t('yearFull', { s: window.IG_CURRICULUM.stageName(LS.get('reqBoard', S.board || 'cam'), stage, S.lang) });
+  const how = x => `<div class="card"><span class="sm muted">${esc(t('payHow'))}</span><div class="t15" style="white-space:pre-line;-webkit-user-select:text;user-select:text">${esc(x || t('noPayHow'))}</div></div>`;
+  if (!fees.length) { const p = A.priceFor(stage); return p ? `<div><div class="t24"><bdi>${esc(p)}</bdi></div><p class="muted">${esc(where)}</p></div>${how(S.cfg.payInfo && S.cfg.payInfo[S.lang])}` : ''; }
   let cur = LS.get('reqCur', 'usd'); if (!fees.some(f => f.c === cur)) cur = fees[0].c;
-  const f = fees.find(x => x.c === cur), how = ((S.cfg.payBy || {})[cur] || {})[S.lang] || ((S.cfg.payBy || {})[cur] || {}).ar || ((S.cfg.payBy || {})[cur] || {}).en || '';
-  const first = String(LS.get('reqName', '')).trim().split(/\s+/)[0] || '';
-  return `<div class="card" style="padding:16px;margin-top:14px">
-   <div style="display:flex;gap:10px;align-items:flex-start"><img src="${IMG('waving')}" alt="" style="width:54px;flex:none"><div><b style="font-size:16px">${esc(t('autoHi', { n: '\u2068' + first + '\u2069' }))}</b>
-   <div class="muted" style="font-size:13.5px;line-height:1.6;margin-top:2px">${esc(t('autoP', { s: '\u2068' + window.IG_CURRICULUM.stageName(board, stage, S.lang) + '\u2069' }))}</div></div></div>
-   <div class="seg" style="margin-top:12px">${fees.map(x => `<button class="${x.c === cur ? 'on' : ''}" data-a="pickCur" data-v="${x.c}">${esc(x.name)}</button>`).join('')}</div>
-   <div class="kv" style="margin-top:12px"><span>${esc(t('amount'))}</span><b style="font-size:22px;color:var(--gold1)"><bdi>${esc(f.txt)}</bdi></b></div>
-   <label class="lbl" style="margin-top:10px">${esc(t('payHow'))}</label>
-   <div style="font-size:13.5px;line-height:1.7;white-space:pre-line">${esc(how || t('noPayHow'))}</div></div>`;
+  const f = fees.find(x => x.c === cur), by = (S.cfg.payBy || {})[cur] || {};
+  return `${fees.length > 1 ? `<div class="tabs">${fees.map(x => `<button class="${x.c === cur ? 'on' : ''}" data-a="pickCur" data-v="${x.c}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+   <div><div class="big"><bdi>${esc(f.txt)}</bdi></div><p class="muted">${esc(where)}</p></div>${how(by[S.lang] || by.ar || by.en)}`;
 }
 ACT.pickCur = v => { LS.set('reqCur', v); A.render(); };
 ACT.copyCode = () => { Promise.resolve(N.copy(S.reqCode || '')).then(() => A.toast(t('copied'))); };
@@ -178,14 +153,9 @@ ACT.checkReq = async () => {
 };
 
 // ---------- offline ----------
-SCREENS.offline = () => `<div class="scroll nonav" style="display:flex;flex-direction:column">
-  <div style="position:relative;height:420px;flex:none"><div class="halo" style="top:60px;width:340px;height:340px;margin-left:-170px"></div>
-   <span class="zzz" style="left:62%;top:120px">z</span><span class="zzz" style="left:68%;top:92px;font-size:20px;animation-delay:1s">z</span><span class="zzz" style="left:73%;top:68px;font-size:15px;animation-delay:2s">z</span>
-   <img src="${IMG('sleeping')}" alt="" class="fl" style="position:absolute;left:50%;margin-left:-125px;top:calc(70px + var(--sa-t));width:250px;filter:drop-shadow(0 30px 30px rgba(0,0,0,.6));animation-duration:8s"></div>
-  <div style="text-align:center;padding:0 26px"><span class="chip fire">${svg('wifi')} ${esc(t('offlineKick'))}</span>
-   <h1 class="disp" style="margin:14px 0 0;font-size:27px;line-height:1.25">${nl(t('offlineT'))}</h1><p class="muted" style="font-size:14px;line-height:1.6">${esc(t('offlineP'))}</p></div>
-  <div style="flex:1"></div>
-  <div class="pad" style="display:flex;flex-direction:column;gap:10px;padding-bottom:calc(26px + var(--sa-b))"><button class="btn" data-a="offHome">${esc(t('practiseOffline'))}</button><button class="btn ghost" data-a="retry">${esc(t('retry'))}</button></div></div>`;
+SCREENS.offline = () => `<div class="panel"><img src="${IMG('sleeping')}" alt=""></div>
+  <div class="scroll nonav slim col g8"><h1 class="t32">${esc(t('offlineKick'))}</h1><p class="muted">${esc(t('offlineP'))}</p></div>
+  <div class="acts slimb"><button class="btn" data-a="offHome">${esc(t('practiseOffline'))}</button><button class="btn q" data-a="retry">${esc(t('retry'))}</button></div>`;
 ACT.offHome = () => A.go('home', {}, { reset: true });
 ACT.retry = () => { A.refreshConfig(); A.back() || A.go('home', {}, { reset: true }); };
 

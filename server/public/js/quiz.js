@@ -71,20 +71,17 @@ function prep(q) {
 // ---------- quiz screen ----------
 SCREENS.quiz = a => {
   const run = a.run, item = run.list[run.i], q = item.q, s = item.state, n = run.list.length;
-  const dots = run.list.map((x, i) => { const r = run.results[i]; return `<i class="${i === run.i ? 'cur' : r == null ? '' : r >= 0.999 ? 'ok' : 'no'}"></i>`; }).join('');
   const marks = q.marks || 1;
-  const head = `<div class="qtop"><button class="ib" data-a="quit" aria-label="Close">${svg('close', 2.4)}</button><div class="dots">${n <= 16 ? dots : `<i class="cur" style="flex:${run.i + 1}"></i><i style="flex:${n - run.i - 1}"></i>`}</div>
-    ${run.deadline ? `<span class="timer" id="timer">${svg('clock', 2.4)}<span></span></span>` : ''}</div>`;
-  const typeLbl = q.type === 'tf' ? t('tf') : '';
+  const head = `<div class="qtop"><button class="ib" data-a="quit" aria-label="${esc(t('leave'))}">${svg('close')}</button><div class="bar"><b style="width:${Math.round(100 * (run.i + (s.checked && s.score != null ? 1 : 0)) / n)}%"></b></div>
+    ${run.deadline ? `<span class="timer" id="timer">${svg('clock')}<span></span></span>` : ''}<b class="sm">${esc(t('xOfY', { a: run.i + 1, b: n }))}</b></div>`;
   const tx = q.text && run.texts[q.text], prevTx = run.i > 0 && run.list[run.i - 1].q.text === q.text;
   if (tx && s.txOpen == null) s.txOpen = !prevTx;
-  const txHtml = tx ? `<div class="rtext ${s.txOpen ? 'open' : ''}"><button class="rt-h" data-a="txToggle"><b>${esc(tx.title)}</b><span>${esc(t(s.txOpen ? 'hideText' : 'showText'))}</span></button>${s.txOpen ? `<div class="rt-b q-text" dir="ltr">${(tx.intro ? `<p class="rt-i">${nl(tx.intro)}</p>` : '') + tx.body.split(/\n\n+/).map(p => /^[A-H] /.test(p) && tx.lettered ? `<p><b class="rt-k">${p[0]}</b>${nl(p.slice(2))}</p>` : `<p>${nl(p)}</p>`).join('')}</div>` : ''}</div>` : '';
-  const card = `<div class="qwrap">${txHtml}<div class="qcard" key="${esc(q.id)}"><div class="qh"><span>${esc(t('question', { a: run.i + 1, b: n }))}</span><span style="color:var(--dim)">${esc(marks > 1 ? t('marks', { n: marks }) : t('mark', { n: 1 }))}</span></div>
-    ${q.type === 'fill' ? `<div class="qq q-text fillq ${q.wide ? 'notes' : ''}" dir="auto">${fillHtml(q, s)}</div>` : `<p class="qq q-text" dir="auto">${nl(q.q)}</p>`}${q.fig && window.OozFig ? `<div class="qfig">${window.OozFig.render(q.fig)}</div>` : ''}${typeLbl ? `<div class="muted" style="margin-top:8px;font-size:12px;font-weight:700">${esc(typeLbl)}</div>` : ''}</div></div>`;
-  return `${head}<div class="scroll nonav" id="qscroll" style="padding-bottom:180px">${card}<div class="ans ${q.type === 'mcq' ? 'mcq' : ''} ${q.type === 'mcq' && q.opts.every(o => String(o).length < 16) ? 'grid2' : ''}">${answerHtml(q, s)}</div>
-    ${!s.checked && ['mcq', 'tf', 'num', 'short'].includes(q.type) ? `<div class="idle-bird"><img src="${IMG('thinking')}" alt=""></div>` : ''}
-    <div style="text-align:center;padding-top:14px"><button class="muted" style="font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px" data-a="report">${svg('flag').replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${esc(t('report'))}</button></div></div>
-    ${s.checked ? feedback(run, q, s) : `<div class="qfoot"><button class="btn" data-a="check" ${ready(q, s) ? '' : 'disabled'}>${esc(t('check'))}</button></div>`}`;
+  const txHtml = tx ? `<div class="rtext ${s.txOpen ? 'open' : ''}"><button class="rt-h" data-a="txToggle" aria-expanded="${!!s.txOpen}"><b>${esc(tx.title)}</b><span>${esc(t(s.txOpen ? 'hideText' : 'showText'))}</span></button>${s.txOpen ? `<div class="rt-b q-text" dir="ltr">${(tx.intro ? `<p class="rt-i">${nl(tx.intro)}</p>` : '') + tx.body.split(/\n\n+/).map(p => /^[A-H] /.test(p) && tx.lettered ? `<p><b class="rt-k">${p[0]}</b>${nl(p.slice(2))}</p>` : `<p>${nl(p)}</p>`).join('')}</div>` : ''}</div>` : '';
+  const size = q.q.length > 260 ? 'long' : q.q.length > 110 || q.type === 'fill' ? 'mid' : '';
+  const card = `${txHtml}<div class="col g8" dir="ltr"><span class="sm muted">${q.type === 'tf' && !/^true or false/i.test(q.q) ? 'True or false? ' : ''}${marks} mark${marks > 1 ? 's' : ''}</span>
+    ${q.type === 'fill' ? `<div class="qq ${size} q-text fillq ${q.wide ? 'notes' : ''}" dir="auto">${fillHtml(q, s)}</div>` : `<h1 class="qq ${size} q-text" dir="auto">${nl(q.q)}</h1>`}</div>${q.fig && window.OozFig ? `<div class="qfig">${window.OozFig.render(q.fig)}</div>` : ''}`;
+  return `${head}<div class="scroll nonav quizw col g24" id="qscroll" style="padding-top:32px">${card}<div class="ans ${q.type === 'mcq' ? 'mcq' : ''}">${answerHtml(q, s)}</div></div>
+    ${s.checked ? feedback(run, q, s) : `<div class="acts quizw qfoot"><button class="btn" data-a="check" ${ready(q, s) ? '' : 'disabled'}>${esc(t('check'))}</button><button class="btn q" data-a="report">${esc(t('report'))}</button></div>`}`;
 };
 AFTER.quiz = a => {
   const run = a.run;
@@ -109,49 +106,50 @@ function fillHtml(q, s) {
   const parts = q.q.split('____');
   return parts.map((p, i) => nl(p) + (i < parts.length - 1 ? `<input aria-label="Blank ${i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.vals[i])}" class="${s.checked ? (s.res[i] ? 'ok' : 'no') : ''}" ${s.checked ? 'readonly' : ''}>` : '')).join('');
 }
+const mark = cls => cls === 'ok' ? svg('check') : cls === 'no' ? svg('close') : '';
+const solution = html => `<div class="card sol"><b class="t15"><bdi>${esc(t('correctIs'))}</bdi></b><br>${html}</div>`;
 function answerHtml(q, s) {
   const c = s.checked;
   switch (q.type) {
     case 'mcq': return s.order.map((oi, k) => {
       let cls = s.pick === oi ? 'sel' : '';
       if (c) cls = oi === q.a ? 'ok' : s.pick === oi ? 'no' : 'dim';
-      return `<button class="op ${cls}" data-a="pick" data-v="${oi}" ${c ? 'disabled' : ''}><span class="k">${KEYS[k]}</span><span dir="auto">${esc(q.opts[oi])}</span></button>`;
+      return `<button class="op ${cls} ${String(q.opts[oi]).length > 60 ? 'long' : ''}" data-a="pick" data-v="${oi}" aria-pressed="${s.pick === oi}" ${c ? 'disabled' : ''}><span class="k">${KEYS[k]}</span><span dir="auto">${esc(q.opts[oi])}</span>${mark(cls)}</button>`;
     }).join('');
     case 'tf': return [true, false].map(v => {
       let cls = s.pick === v ? 'sel' : '';
       if (c) cls = v === q.a ? 'ok' : s.pick === v ? 'no' : 'dim';
-      return `<button class="op ${cls}" data-a="pickTf" data-v="${v}" ${c ? 'disabled' : ''}><span class="k">${v ? '✓' : '✗'}</span><span>${esc(v ? 'True' : 'False')}</span></button>`;
+      return `<button class="op ${cls}" data-a="pickTf" data-v="${v}" ${c ? 'disabled' : ''}><span class="k">${v ? 'T' : 'F'}</span><span>${v ? 'True' : 'False'}</span>${mark(cls)}</button>`;
     }).join('');
     case 'num': case 'short':
       return `<div><input id="tin" class="inp ltr ${c ? (s.score >= 0.999 ? 'ok' : 'no') : ''}" ${q.type === 'num' ? 'inputmode="decimal"' : ''} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('typeAnswer'))}" value="${esc(s.val || '')}" ${c ? 'readonly' : ''}>
-        ${q.unit_label ? `<div class="hint ltr" style="text-align:start">(${esc(q.unit_label)})</div>` : ''}${q.type === 'num' && !c ? `<div class="hint">${esc(t('numHint'))}</div>` : ''}</div>`;
+        ${q.unit_label ? `<div class="hint ltr" style="margin-top:8px">(${esc(q.unit_label)})</div>` : ''}${q.type === 'num' && !c ? `<div class="hint" style="margin-top:8px" dir="auto">${esc(t('numHint'))}</div>` : ''}</div>`;
     case 'fill': return '';
     case 'essay':
-      return `<div><textarea id="tin" class="inp ltr" placeholder="${esc(t('yourAnswer'))}" ${c ? 'readonly' : ''}>${esc(s.val || '')}</textarea><div class="hint">${esc(t('essayHint'))}</div></div>`;
+      return `<div><textarea id="tin" class="inp ltr" placeholder="${esc(t('yourAnswer'))}" ${c ? 'readonly' : ''}>${esc(s.val || '')}</textarea><div class="hint" style="margin-top:8px" dir="auto">${esc(t('essayHint'))}</div></div>`;
     case 'match': {
       const used = new Set(Object.values(s.pairs));
       const tagOf = li => { const k = Object.keys(s.pairs).indexOf(String(li)); return k; };
-      const colors = ['#E3C07A', '#7FD3C4', '#FFB36B', '#A9B7FF', '#FF9FB0', '#9FE0B0', '#F3D697', '#C9A7FF'];
       const left = q.pairs.map((p, li) => { const has = li in s.pairs; const k = Object.keys(s.pairs).map(Number).sort((a, b) => a - b).indexOf(li);
         const ok = c ? s.pairs[li] === li : null;
-        return `<button class="tile ${s.sel === li ? 'sel' : ''} ${c ? (ok ? 'ok' : 'no') : ''}" data-a="mL" data-v="${li}" ${c ? 'disabled' : ''}>${has ? `<span class="tag" style="background:${colors[li % 8]}">${li + 1}</span>` : ''}${esc(p[0])}</button>`; }).join('');
+        return `<button class="tile ${s.sel === li ? 'sel' : ''} ${c ? (ok ? 'ok' : 'no') : ''}" data-a="mL" data-v="${li}" ${c ? 'disabled' : ''}>${has ? `<span class="tag">${li + 1}</span>` : ''}${esc(p[0])}</button>`; }).join('');
       const right = s.right.map(ri => { const li = Object.keys(s.pairs).find(k => s.pairs[k] === ri);
-        return `<button class="tile ${li != null ? 'done' : ''}" data-a="mR" data-v="${ri}" ${c ? 'disabled' : ''}>${li != null ? `<span class="tag" style="background:${colors[li % 8]}">${Number(li) + 1}</span>` : ''}${esc(q.pairs[ri][1])}</button>`; }).join('');
-      return `<div class="hint" style="margin:0 0 4px">${esc(t('matchHint'))}</div><div class="mt"><div class="col">${left}</div><div class="col">${right}</div></div>
-        ${c && s.score < 0.999 ? `<div class="card" style="padding:12px 14px;margin-top:6px;direction:ltr;font-size:13.5px;line-height:1.7"><b style="color:var(--mint)">${esc(t('correctIs'))}</b><br>${q.pairs.map(p => esc(p[0]) + ' → ' + esc(p[1])).join('<br>')}</div>` : ''}`;
+        return `<button class="tile ${li != null ? 'done' : ''}" data-a="mR" data-v="${ri}" ${c ? 'disabled' : ''}>${li != null ? `<span class="tag">${Number(li) + 1}</span>` : ''}${esc(q.pairs[ri][1])}</button>`; }).join('');
+      return `<div class="hint" dir="auto">${esc(t('matchHint'))}</div><div class="mt"><div class="c">${left}</div><div class="c">${right}</div></div>
+        ${c && s.score < 0.999 ? solution(`${q.pairs.map(p => esc(p[0]) + ' → ' + esc(p[1])).join('<br>')}`) : ''}`;
     }
     case 'order': {
       const slots = q.items.map((_, k) => { const ii = s.seq[k]; const ok = c ? ii === k : null;
-        return ii != null ? `<button class="tile ${c ? (ok ? 'ok' : 'no') : ''}" data-a="oOut" data-v="${k}" ${c ? 'disabled' : ''}><span class="tag" style="background:var(--gold)">${k + 1}</span>${esc(q.items[ii])}</button>` : `<div class="slot">${k + 1}</div>`; }).join('');
+        return ii != null ? `<button class="tile ${c ? (ok ? 'ok' : 'no') : ''}" data-a="oOut" data-v="${k}" ${c ? 'disabled' : ''}><span class="tag">${k + 1}</span>${esc(q.items[ii])}</button>` : `<div class="slot">${k + 1}</div>`; }).join('');
       const pool = s.pool.filter(ii => !s.seq.includes(ii)).map(ii => `<button data-a="oIn" data-v="${ii}">${esc(q.items[ii])}</button>`).join('');
-      return `<div class="hint" style="margin:0 0 4px">${esc(t('orderHint'))}</div><div class="ord">${slots}</div>${c ? '' : `<div class="pool" style="margin-top:6px">${pool}</div>`}
-        ${c && s.score < 0.999 ? `<div class="card" style="padding:12px 14px;margin-top:6px;direction:ltr;font-size:13.5px;line-height:1.7"><b style="color:var(--mint)">${esc(t('correctIs'))}</b><br>${q.items.map((x, i) => (i + 1) + '. ' + esc(x)).join('<br>')}</div>` : ''}`;
+      return `<div class="hint" dir="auto">${esc(t('orderHint'))}</div><div class="ans">${slots}</div>${c ? '' : `<div class="pool">${pool}</div>`}
+        ${c && s.score < 0.999 ? solution(`${q.items.map((x, i) => (i + 1) + '. ' + esc(x)).join('<br>')}`) : ''}`;
     }
     case 'classify': {
-      const boxes = q.groups.map((g, gi) => `<button class="box" data-a="cBox" data-v="${gi}" ${c ? 'disabled' : ''}><h4>${esc(g.name)}</h4>${s.items.map((x, xi) => s.put[xi] === gi ? `<span class="it ${c ? (x.gi === gi ? 'ok' : 'no') : ''}">${esc(x.it)}</span>` : '').join('')}</button>`).join('');
+      const boxes = q.groups.map((g, gi) => `<button class="box" data-a="cBox" data-v="${gi}" ${c ? 'disabled' : ''}><h4>${esc(g.name)}</h4><span class="its">${s.items.map((x, xi) => s.put[xi] === gi ? `<span class="it ${c ? (x.gi === gi ? 'ok' : 'no') : ''}">${esc(x.it)}</span>` : '').join('')}</span></button>`).join('');
       const pool = s.items.map((x, xi) => s.put[xi] == null ? `<button class="${s.sel === xi ? 'sel' : ''}" data-a="cItem" data-v="${xi}">${esc(x.it)}</button>` : '').join('');
-      return `<div class="hint" style="margin:0 0 4px">${esc(t('classifyHint'))}</div>${c ? '' : `<div class="pool">${pool}</div>`}<div class="grp" style="grid-template-columns:repeat(${q.groups.length > 2 ? 1 : 2},minmax(0,1fr));margin-top:8px">${boxes}</div>
-        ${c && s.score < 0.999 ? `<div class="card" style="padding:12px 14px;margin-top:6px;direction:ltr;font-size:13.5px;line-height:1.7">${q.groups.map(g => `<b style="color:var(--mint)">${esc(g.name)}:</b> ${g.items.map(esc).join(', ')}`).join('<br>')}</div>` : ''}`;
+      return `<div class="hint" dir="auto">${esc(t('classifyHint'))}</div>${c ? '' : `<div class="pool">${pool}</div>`}<div class="grp" style="grid-template-columns:repeat(${q.groups.length > 2 ? 1 : 2},minmax(0,1fr))">${boxes}</div>
+        ${c && s.score < 0.999 ? solution(`${q.groups.map(g => `<b>${esc(g.name)}:</b> ${g.items.map(esc).join(', ')}`).join('<br>')}`) : ''}`;
     }
   }
   return '';
@@ -221,38 +219,39 @@ function settle(run, it, g) {
 function feedback(run, q, s) {
   if (q.type === 'essay' && s.score == null) {
     const m = q.marks || 2;
-    return `<div class="sheet"><img class="pose" src="${IMG('reading')}" alt=""><h4 class="mid">${esc(t('model'))}</h4><div class="ex q-text">${nl(q.model)}</div>${q.explain ? `<div class="ex q-text" style="margin-top:8px">${nl(q.explain)}</div>` : ''}
-      <div style="margin-top:12px;font-weight:700;font-size:13.5px">${esc(t('selfMark'))}</div><div class="marks">${Array.from({ length: m + 1 }, (_, k) => `<button data-a="selfMark" data-v="${k}">${k}/${m}</button>`).join('')}</div></div>`;
+    return `<div class="sheet"><div class="col g8"><h2 class="t20">${esc(t('model'))}</h2><div class="ex q-text">${nl(q.model)}</div>${q.explain ? `<div class="ex">${nl(q.explain)}</div>` : ''}</div>
+      <div class="col g8"><b class="t15">${esc(t('selfMark'))}</b><div class="marks">${Array.from({ length: m + 1 }, (_, k) => `<button data-a="selfMark" data-v="${k}">${k}/${m}</button>`).join('')}</div></div></div>`;
   }
   const g = s.score, ok = g >= 0.999, part = !ok && g > 0;
-  const pose = ok ? 'celebrate' : 'support';
-  const title = ok ? [t('right'), t('right2'), t('right3')][run.i % 3] : part ? t('partial') + ' · ' + Math.round(g * 100) + '%' : t('wrong');
-  let body = '';
+  const title = ok ? [t('right'), t('right2'), t('right3')][run.i % 3] : part ? t('partial') + ' \u2066' + Math.round(g * 100) + '%\u2069' : t('wrong');
+  const big = (l, v) => `<h2 class="${String(v).length > 60 ? 't17' : 't20'}">${esc(l)} <bdi dir="ltr">${esc(v)}</bdi></h2>`;
+  let ans = '', more = '';
   if (!ok) {
-    if (q.type === 'mcq') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(q.opts[q.a])}</bdi><br>`;
-    if (q.type === 'tf') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${q.a ? 'True' : 'False'}</bdi><br>${q.fix ? `<b>${esc(t('correction'))}</b> <bdi dir="ltr">${esc(q.fix)}</bdi><br>` : ''}`;
-    if (q.type === 'num') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(fmtNum(q.a))}${q.unit_label ? ' ' + esc(q.unit_label) : ''}</bdi><br>`;
-    if (q.type === 'short') body += `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${esc(q.a[0])}</bdi><br>`;
-    if (q.type === 'fill') body += q.pool ? `<b>${esc(t('acceptable'))}</b><br>${q.pool.map(p => '• ' + esc(p.a[0])).join('<br>')}<br>` : `<b>${esc(t('correctIs'))}</b> <bdi dir="ltr">${q.a.map(x => esc(x[0])).join(' · ')}</bdi><br>`;
+    if (q.type === 'mcq') ans = big(t('correctIs'), q.opts[q.a]);
+    if (q.type === 'tf') { ans = big(t('correctIs'), q.a ? 'True' : 'False'); if (q.fix) more = `<div class="ex q-text">${esc(q.fix)}</div>`; }
+    if (q.type === 'num') ans = big(t('correctIs'), fmtNum(q.a) + (q.unit_label ? ' ' + q.unit_label : ''));
+    if (q.type === 'short') ans = big(t('correctIs'), q.a[0]);
+    if (q.type === 'fill') { if (q.pool) { ans = `<h2 class="t17">${esc(t('acceptable'))}</h2>`; more = `<div class="ex q-text">${q.pool.map(p => esc(p.a[0])).join('<br>')}</div>`; } else ans = big(t('correctIs'), q.a.map(x => x[0]).join(', ')); }
   }
-  if (q.type === 'essay') body += `<b>${esc(t('model'))}:</b> ${nl(q.model)}<br>`;
-  if (q.explain) body += esc(q.explain);
-  if (s.requeued) body += `<div style="margin-top:6px;color:var(--gold);font-size:12.5px;direction:${S.lang === 'ar' ? 'rtl' : 'ltr'};text-align:start">${esc(t('comesBack'))}</div>`;
+  if (q.type === 'essay') more = `<b class="t15">${esc(t('model'))}</b><div class="ex q-text">${nl(q.model)}</div>`;
+  // the full solution of these types is already shown above, so a repeated 'Correct …' line is left out
+  if (q.explain && !(!ok && ['match', 'order', 'classify'].includes(q.type) && /^Correct/.test(q.explain))) more += `<div class="ex">${esc(q.explain)}</div>`;
+  if (s.requeued) more += `<p class="sm muted">${esc(t('comesBack'))}</p>`;
   const last = run.i >= run.list.length - 1;
-  return `<div class="sheet"><img class="pose" src="${IMG(pose)}" alt=""><h4 class="${ok ? 'ok' : part ? 'mid' : 'no'}">${esc(title)}</h4>${body ? `<div class="ex">${body}</div>` : ''}
-    <div class="acts"><button class="btn" data-a="next">${esc(t(last ? 'finish' : 'next'))}</button></div></div>`;
+  return `<div class="sheet"><div class="col g8"><div class="st ${ok ? 'ok' : part ? 'mid' : 'no'}">${svg(ok ? 'check' : part ? 'target' : 'close')}<span>${esc(title)}</span></div>${ans}${more}</div>
+    <button class="btn" data-a="next">${esc(t(last ? 'finish' : 'next'))}</button></div>`;
 }
 ACT.next = () => { const run = A.cur.args.run; if (run.i >= run.list.length - 1) { finish(run); return; } run.i++; A.render(); };
 ACT.quit = () => askQuit();
 function askQuit() {
   const run = A.cur.args.run;
-  A.modal(`<img class="pose" src="${IMG('thinking')}" alt=""><h3>${esc(t('quitQ'))}</h3><p>${esc(t('quitP'))}</p><div class="row"><button class="btn ghost" data-m="leave">${esc(t('leave'))}</button><button class="btn" data-m="stay">${esc(t('stay'))}</button></div>`,
+  A.modal(`<h3>${esc(t('quitQ'))}</h3><p>${esc(t('quitP'))}</p><div class="btns"><button class="btn" data-m="stay">${esc(t('stay'))}</button><button class="btn q" data-m="leave">${esc(t('leave'))}</button></div>`,
     { leave: () => { run.done = true; A.back(); } });
 }
 A.askQuit = askQuit;
 ACT.report = () => {
   const run = A.cur.args.run, q = run.list[run.i].q;
-  const m = A.modal(`<h3>${esc(t('reportT'))}</h3><p>${esc(t('reportP'))}</p><textarea class="inp" id="rtxt" style="min-height:110px"></textarea><div class="row" style="margin-top:12px"><button class="btn ghost" data-m="x">${esc(t('later'))}</button><button class="btn" id="rsend">${esc(t('send'))}</button></div>`);
+  const m = A.modal(`<h3>${esc(t('reportT'))}</h3><p>${esc(t('reportP'))}</p><textarea class="inp" id="rtxt" aria-label="${esc(t('report'))}"></textarea><div class="btns"><button class="btn" id="rsend">${esc(t('send'))}</button><button class="btn q" data-m="x">${esc(t('later'))}</button></div>`);
   m.querySelector('#rsend').addEventListener('click', () => {
     const text = m.querySelector('#rtxt').value.trim(); if (text.length < 3) return;
     A.api('report', { stage: S.stage, subject: run.sub, qid: q.id, text }).then(() => { A.closeModal(); A.toast(t('thanksReport')); }).catch(() => A.toast(t('netErr')));
@@ -272,18 +271,15 @@ function finish(run) {
 }
 SCREENS.result = a => {
   const r = a.res, tier = r.pct >= 0.8 ? 'ex' : r.pct >= 0.5 ? 'gd' : 'kp';
-  const name = S.user ? S.user.name.split(/\s+/)[0] : t('student');
-  const ring = tier === 'ex' ? `#F3D697 0deg,#D7A954 ${r.pct * 360}deg` : tier === 'gd' ? `#7FD3C4 0deg,#2FA697 ${r.pct * 360}deg` : `#FFB36B 0deg,#F28A1E ${Math.max(6, r.pct * 360)}deg`;
-  const col = tier === 'ex' ? '' : tier === 'gd' ? 'color:#BFF3EA' : 'color:#FFD4A8';
-  const conf = tier === 'ex' ? ['#E3C07A', '#7FD3C4', '#F28A1E', '#F3D697', '#7FD3C4', '#E3C07A', '#FFB36B'].map((c, i) => `<span class="cf" style="left:${8 + i * 14}%;background:${c};animation-delay:${(i * 0.45) % 2.2}s"></span>`).join('') : '';
+  const nm = A.firstName(), key = tier === 'ex' ? 'outstanding' : tier === 'gd' ? 'goodT' : 'keepT';
+  const said = nm ? t(key, { n: nm }) : t(key, { n: '' }).replace(/(,| يا) !/, '!');
   const mm = Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0');
-  return `${conf}<div class="scroll nonav">
-   <div class="res-ring"><div style="background:conic-gradient(from -90deg,${ring},rgba(255,255,255,.08) 0)"><div class="in"><div><div class="big ${tier === 'ex' ? 'sh' : ''}" style="${col}">${r.got}/${r.of}</div><div class="muted" style="margin-top:6px;font-size:13px;font-weight:700"><span class="ltr">${Math.round(r.pct * 100)}%</span> · ${esc(t(tier === 'ex' ? 'excellent' : tier === 'gd' ? 'good' : 'keep'))}</div></div></div></div></div>
-   <img class="res-bird" src="${IMG(tier === 'ex' ? 'celebrate' : tier === 'gd' ? 'thumbs' : 'support')}" alt="">
-   <div class="res-t"><h1>${esc(t(tier === 'ex' ? 'outstanding' : tier === 'gd' ? 'goodT' : 'keepT', { n: name }))}</h1><p>${esc(t(tier === 'ex' ? 'excellentP' : tier === 'gd' ? 'goodP' : 'keepP'))}</p>
-    <div class="stats3"><div><b style="color:var(--mint)">+${r.xp}</b><span>${esc(t('xp'))}</span></div><div><b style="color:var(--gold)" class="ltr">${mm}</b><span>${esc(t('time'))}</span></div><div><b style="color:var(--peach)">${A.streak()}</b><span>${esc(t('dayStreak'))}</span></div></div></div>
-   <div class="pad" style="display:flex;gap:10px;margin-top:20px">${r.wrong ? `<button class="btn ghost" data-a="resReview">${esc(t('review'))}</button>` : ''}<button class="btn" data-a="${tier === 'kp' ? 'resAgain' : 'resDone'}">${esc(t(tier === 'kp' ? 'tryAgain' : 'done'))}</button></div>
-  </div>`;
+  const row = (i, l, v) => `<div><span class="muted">${svg(i)}</span><span class="tx">${esc(l)}</span><b class="ltr">${esc(v)}</b></div>`;
+  return `<div class="panel res"><img src="${IMG(tier === 'ex' ? 'celebrate' : tier === 'gd' ? 'thumbs' : 'support')}" alt=""></div>
+   <div class="scroll nonav slim col g24"><div><h1 class="big">${esc(t('xOfY', { a: r.got, b: r.of }))}</h1><p class="t17 muted" style="font-weight:400">${esc(said)} ${esc(t(tier === 'ex' ? 'excellentP' : tier === 'gd' ? 'goodP' : 'keepP'))}</p></div>
+    <div class="rows">${row('clock', t('time'), mm)}${row('star', t('xp'), '+' + r.xp)}${row('chart', t('dayStreak'), A.streak())}</div></div>
+   <div class="acts slimb">${tier === 'kp' ? `<button class="btn" data-a="resAgain">${esc(t('tryAgain'))}</button>` : r.wrong ? `<button class="btn" data-a="resReview">${esc(t('review'))}</button>` : `<button class="btn" data-a="resDone">${esc(t('done'))}</button>`}
+    ${tier === 'kp' && r.wrong ? `<button class="btn q" data-a="resReview">${esc(t('review'))}</button>` : tier !== 'kp' && r.wrong ? `<button class="btn q" data-a="resDone">${esc(t('done'))}</button>` : ''}</div>`;
 };
 ACT.resDone = () => A.back() || A.go('home', {}, { reset: true });
 ACT.resAgain = () => { const a = A.cur.args.again; start(a); };
